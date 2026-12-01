@@ -32,6 +32,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   zlib upgrade can go once a base-image digest bump carries the fix
 - `readingbat-core` 3.6.2 stops pulling in the Resend email client, which takes `org.json:json` and
   its medium-severity advisory (CVE-2026-59171) out of `server.jar`
+- Added `openssl`, `libssl3` and `libcrypto3` to the Dockerfile's `apk upgrade`, taking Alpine's
+  OpenSSL 3.5.10 over the base image's 3.5.9-r1 and clearing a high-severity QUIC memory-leak denial
+  of service (CVE-2026-124709) that Trivy's `image-scan` now fails on. No Temurin digest carries the
+  fix yet. The JDK does TLS in Java, so the server never used the vulnerable library
 
 ## [3.6.1] — 2026-11-03
 
