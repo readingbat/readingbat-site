@@ -16,8 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `make release-check` requires the `image-scan` job to have passed for HEAD
 - CI's `readingbat-core` steps moved to the composite action
   `.github/actions/provide-readingbat-core`, shared by `ci.yml` and `security.yml`
-- Bumped Kotest to 6.2.7
-- Upgraded the Gradle wrapper to 9.9.2
+- Bumped `readingbat-core` to 3.6.2, a drop-in dependency release. It no longer reads the
+  `RESEND_API_KEY` and `RESEND_SENDER_EMAIL` settings, which nothing used, so a deployment that
+  still sets them can drop them
+- Bumped Ktor to 3.6.2, Kotest to 6.2.7, and detekt to 2.0.0-alpha.7
+- Upgraded the Gradle wrapper to 9.9.3
 
 ### Security
 - Moved the base image to the `25-jdk-alpine` digest that carries Temurin 25.0.5.1, OpenSSL 3.5.9-r1,
@@ -27,6 +30,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   one each in libfontenc and musl) to the one in musl, whose fix Alpine 3.24 has yet to publish. The
   JDK bundles its own zlib, so the server's compression never went through the vulnerable copy. The
   zlib upgrade can go once a base-image digest bump carries the fix
+- `readingbat-core` 3.6.2 stops pulling in the Resend email client, which takes `org.json:json` and
+  its medium-severity advisory (CVE-2026-59171) out of `server.jar`
+- Added `openssl`, `libssl3` and `libcrypto3` to the Dockerfile's `apk upgrade`, taking Alpine's
+  OpenSSL 3.5.10 over the base image's 3.5.9-r1 and clearing a high-severity QUIC memory-leak denial
+  of service (CVE-2026-124709) that Trivy's `image-scan` now fails on. No Temurin digest carries the
+  fix yet. The JDK does TLS in Java, so the server never used the vulnerable library
 
 ## [3.6.1] — 2026-11-03
 
