@@ -16,9 +16,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `make release-check` requires the `image-scan` job to have passed for HEAD
 - CI's `readingbat-core` steps moved to the composite action
   `.github/actions/provide-readingbat-core`, shared by `ci.yml` and `security.yml`
-- Bumped `readingbat-core` to 3.6.2, a drop-in dependency release. It no longer reads the
-  `RESEND_API_KEY` and `RESEND_SENDER_EMAIL` settings, which nothing used, so a deployment that
-  still sets them can drop them
+- **The Prometheus agent's settings move to `prometheus-proxy.agent` in `application.conf`.**
+  readingbat-core 3.7.0 embeds the agent with prometheus-proxy's Ktor plugin, which starts it when
+  `PROMETHEUS_PROXY` names the proxy, and stops at startup while `AGENT_ENABLED` is `true`. The
+  app's settings change with this release: replace `AGENT_ENABLED=true` with
+  `PROMETHEUS_PROXY=metrics.readingbat.com` before `make deploy`. The old image runs without its
+  agent until then, while the new one would not start with `AGENT_ENABLED` still set. The server's
+  metrics stay at `agent_metrics`, now read in-process, so the image no longer exposes port 8083
+  and `docker-compose.yml` no longer maps it. The agent's own metrics, which that path used to
+  carry, move to `readingbat_agent_metrics`, which needs a Prometheus job of its own:
+  `machines/prometheus/readingbat-agent-job.yml`, to add to the metrics machine's
+  `/etc/prometheus/prometheus.yml` after the deploy
+- Bumped `readingbat-core` to 3.7.0, by way of 3.6.2, a drop-in dependency release. 3.6.2 no
+  longer reads the `RESEND_API_KEY` and `RESEND_SENDER_EMAIL` settings, which nothing used, so a
+  deployment that still sets them can drop them
 - Bumped Ktor to 3.6.2, Kotest to 6.2.7, and detekt to 2.0.0-alpha.7
 - Upgraded the Gradle wrapper to 9.9.3
 

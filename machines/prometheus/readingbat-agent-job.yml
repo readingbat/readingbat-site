@@ -1,0 +1,16 @@
+# The scrape job for the Prometheus agent's own metrics, to add under scrape_configs in /etc/prometheus/prometheus.yml
+# on the metrics machine. Then reload: killall -HUP prometheus
+#
+# From readingbat-core 3.7.0 the agent runs inside the server and serves the server's metrics in-process at
+# agent_metrics, the path the existing job already scrapes. Its own metrics (connections, scrape counts and latencies,
+# all labeled with each agent's launch_id) used to share that path and now have one of their own,
+# readingbat_agent_metrics, set by prometheus-proxy.agent.metrics-proxy-path in application.conf. Every replica
+# registers it, and the proxy joins their results.
+#
+# Add it once the 3.7.0 image is deployed: until then the proxy has no such path and answers 404, so the target shows
+# as down. Use the same target as the existing agent_metrics job; Prometheus and the proxy share this machine, so that
+# is the proxy's scrape port, 8080, on localhost.
+- job_name: 'readingbat-agent'
+  metrics_path: '/readingbat_agent_metrics'
+  static_configs:
+    - targets: ['localhost:8080']

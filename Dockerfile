@@ -6,6 +6,7 @@ LABEL maintainer="Paul Ambrose <pambrose@mac.com>"
 # Define the user to use in this instance to prevent using root that even in a container, can be a security risk.
 ENV APPLICATION_USER=readingbat
 
+# The config file readingbat-core reads. The name is its own: the Prometheus agent it embeds doesn't read it.
 ENV AGENT_CONFIG=/app/src/main/resources/application.conf
 
 # Capture a heap dump if the JVM dies of an OOM: a dump taken at the moment it happens is the only
@@ -39,8 +40,9 @@ WORKDIR /app
 # Mark this container to use the specified $APPLICATION_USER
 USER $APPLICATION_USER
 
-# 8080 the server, 8081 the JMX exporter, 8083 and 8093 the Prometheus agent's metrics and admin servers
-EXPOSE 8080 8081 8083 8093
+# 8080 the server, 8081 the JMX exporter, 8093 the Prometheus agent's admin server. The agent serves the metrics
+# through its proxy, so they need no port of their own.
+EXPOSE 8080 8081 8093
 
 # Shell form so the check follows the PORT override that application.conf honors.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
