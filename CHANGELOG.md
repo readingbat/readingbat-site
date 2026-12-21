@@ -27,11 +27,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   carry, move to `readingbat_agent_metrics`, which needs a Prometheus job of its own:
   `machines/prometheus/readingbat-agent-job.yml`, to add to the metrics machine's
   `/etc/prometheus/prometheus.yml` after the deploy
-- Bumped `readingbat-core` to 3.7.0, by way of 3.6.2, a drop-in dependency release. 3.6.2 no
-  longer reads the `RESEND_API_KEY` and `RESEND_SENDER_EMAIL` settings, which nothing used, so a
-  deployment that still sets them can drop them
-- Bumped Ktor to 3.6.2, Kotest to 6.2.7, and detekt to 2.0.0-alpha.7
-- Upgraded the Gradle wrapper to 9.9.3
+- Bumped `readingbat-core` to 3.8.0, by way of 3.6.2 and 3.7.0. 3.6.2, a drop-in dependency
+  release, no longer reads the `RESEND_API_KEY` and `RESEND_SENDER_EMAIL` settings, which nothing
+  used, so a deployment that still sets them can drop them. 3.8.0 waits at most 5 seconds for the
+  agent to stop, so a hung stop can't cut the server's drain short, and logs a WARN for any
+  `prometheus-proxy.agent` key the plugin doesn't read
+- The Kotlin scripting runtime challenges run on moves from 2.4.10 to 2.5.0 with readingbat-core
+  3.7.0, which lifts its `strictly 2.4.10` pin now that 2.5.0's JSR-223 engine frees each script
+  state again (2.4.20 and 2.4.21 kept every one reachable). readingbat-core measured
+  `readingbat-java-content`'s `ContentTests` leveling off near 600 MB on a 2 GB heap, as on 2.4.10.
+  2.5.0's engine is slower: the Kotlin sweep takes about 17 s against 11 s
+- Bumped Kotlin to 2.5.0, Ktor to 3.6.3, Kotest to 6.3.0, kotlinter to 6.0.0, and detekt to
+  2.0.0-alpha.8
+- Upgraded the Gradle wrapper to 9.9.4
 
 ### Security
 - Moved the base image to the `25-jdk-alpine` digest that carries Temurin 25.0.5.1, OpenSSL 3.5.9-r1,
@@ -47,6 +55,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   OpenSSL 3.5.10 over the base image's 3.5.9-r1 and clearing a high-severity QUIC memory-leak denial
   of service (CVE-2026-124709) that Trivy's `image-scan` now fails on. No Temurin digest carries the
   fix yet. The JDK does TLS in Java, so the server never used the vulnerable library
+- `readingbat-core` 3.8.0 brings prometheus-proxy 4.11.0, whose Netty 4.2.22.Final fixes two
+  high-rated advisories (CVE-2026-147423 and CVE-2026-147407) and CVE-2026-147405. The first is a
+  denial of service in the HTTP/2 code the embedded agent's gRPC connection runs on
 
 ## [3.6.1] — 2026-11-03
 

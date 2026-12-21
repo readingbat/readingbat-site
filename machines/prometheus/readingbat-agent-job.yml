@@ -7,9 +7,9 @@
 # readingbat_agent_metrics, set by prometheus-proxy.agent.metrics-proxy-path in application.conf. Every replica
 # registers it, and the proxy joins their results.
 #
-# Add it once the 3.7.0 image is deployed: until then the proxy has no such path and answers 404, so the target shows
-# as down. Use the same target as the existing agent_metrics job; Prometheus and the proxy share this machine, so that
-# is the proxy's scrape port, 8080, on localhost.
+# Add it once an image on readingbat-core 3.7.0 or later is deployed: until then the proxy has no such path and
+# answers 404, so the target shows as down. Use the same target as the existing agent_metrics job; Prometheus and the
+# proxy share this machine, so that is the proxy's scrape port, 8080, on localhost.
 - job_name: 'readingbat-agent'
   metrics_path: '/readingbat_agent_metrics'
   static_configs:
