@@ -1,0 +1,21 @@
+# The screens service (Dockerfile): Grafana under /grafana/, and the prometheus-proxy's dashboard and its screens page
+# everywhere else, all on one origin. Railway's edge terminates TLS and sends plain HTTP to :8080. Each upstream is a
+# service's name on Railway's private network; the variables only move them for a test.
+{
+	admin off
+	auto_https off
+}
+
+:8080 {
+	# Grafana serves itself from /grafana/ (GF_SERVER_SERVE_FROM_SUB_PATH and GF_SERVER_ROOT_URL on Railway), so the path
+	# goes on unchanged
+	redir /grafana /grafana/ 308
+	handle /grafana/* {
+		reverse_proxy {$GRAFANA_UPSTREAM:grafana.railway.internal:3000}
+	}
+
+	# The proxy's dashboard answers only to SCREENS_HOST, and Caddy passes the browser's Host header on unchanged
+	handle {
+		reverse_proxy {$DASHBOARD_UPSTREAM:prometheus-proxy.railway.internal:8094}
+	}
+}

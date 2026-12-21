@@ -1,0 +1,138 @@
+# What the server cannot report about itself: being out of reach, short of memory, or slow. The thresholds are
+# starting values: change them here, and redeploy Grafana.
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: readingbat
+    folder: ReadingBat
+    interval: 1m
+    rules:
+      # The server is down, or its agent has lost the proxy: either way the proxy has no metrics for its path. It fires
+      # until a server whose agent dials this proxy is running (docs/monitoring.md)
+      - uid: readingbat-unreachable
+        title: ReadingBat metrics unreachable
+        condition: C
+        for: 5m
+        noDataState: Alerting
+        execErrState: Error
+        labels:
+          severity: critical
+        annotations:
+          summary: Prometheus has had no metrics from ReadingBat for 5 minutes.
+          description: >-
+            The server is down, or its embedded agent cannot reach the prometheus-proxy on Railway. Check the Digital
+            Ocean app (make logs), then the proxy's log for the agent's connection.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              # 0 when the target is down and when it has no series at all
+              expr: min(up{job="readingbat"}) or on() vector(0)
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [ 1 ] }
+
+      - uid: prometheus-proxy-down
+        title: prometheus-proxy down
+        condition: C
+        for: 5m
+        noDataState: Alerting
+        execErrState: Error
+        labels:
+          severity: critical
+        annotations:
+          summary: Prometheus cannot reach the prometheus-proxy on Railway.
+          description: >-
+            ReadingBat's metrics come through the proxy, so they stop too. Check the proxy service's deploys and log.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: min(up{job="prometheus-proxy"}) or on() vector(0)
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [ 1 ] }
+
+      # What is still in use after a collection, against the most the heap can hold, for the fullest replica. The heap's
+      # pools report their use after each collection; the young ones are all but empty then, so the sum is the old
+      # generation's live data. The image gives the heap 75% of the container's memory and exits on an OOM
+      - uid: readingbat-memory
+        title: ReadingBat memory pressure
+        condition: C
+        for: 10m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: 'ReadingBat keeps {{ humanizePercentage $values.A.Value }} of its heap in use after collections.'
+          description: >-
+            Past this the server collects garbage more and more often, and then stops with an OutOfMemoryError,
+            writing a heap dump to /app/dumps before the restart. Look for a cache that has grown on the ReadingBat
+            dashboard, or give the app more memory.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                max(sum by (agent_id) (jvm_memory_pool_collection_used_bytes{job="readingbat"})
+                / sum by (agent_id) (jvm_memory_max_bytes{job="readingbat", area="heap"}))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [ 0.8 ] }
+
+      # The time readingbat-core spends building each page, averaged over every page served
+      - uid: readingbat-slow-pages
+        title: ReadingBat slow pages
+        condition: C
+        for: 15m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: 'ReadingBat pages have averaged {{ humanizeDuration $values.A.Value }} for 15 minutes.'
+          description: The Page Time panel of the ReadingBat dashboard shows which endpoint.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 900, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                sum(rate(endpoint_request_duration_sum{job="readingbat"}[15m]))
+                / sum(rate(endpoint_request_duration_count{job="readingbat"}[15m]))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [ 2 ] }

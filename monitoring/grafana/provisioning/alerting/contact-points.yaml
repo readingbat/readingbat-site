@@ -1,0 +1,26 @@
+# Every alert goes to Slack, through the incoming webhook in SLACK_WEBHOOK_URL. Grafana reads the variable when it
+# starts, so a new webhook needs a redeploy.
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: Slack
+    receivers:
+      - uid: readingbat-slack
+        type: slack
+        settings:
+          url: $SLACK_WEBHOOK_URL
+          title: '{{ template "slack.default.title" . }}'
+          text: |-
+            {{ range .Alerts }}{{ .Annotations.summary }}
+            {{ .Annotations.description }}
+            {{ end }}
+
+policies:
+  - orgId: 1
+    receiver: Slack
+    group_by: [ 'grafana_folder', 'alertname' ]
+    group_wait: 30s
+    group_interval: 5m
+    # A problem that goes on is repeated twice a working day, not every few minutes
+    repeat_interval: 4h

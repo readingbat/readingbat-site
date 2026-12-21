@@ -11,6 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `security.yml`, a GitHub Actions workflow that builds the image and scans it with Trivy on pull
   requests, pushes to `master`, and weekly. It fails on a fixable HIGH or CRITICAL vulnerability,
   and findings from `master` and the weekly run go to code scanning alerts
+- `monitoring/`, the monitoring stack on Railway that replaces the metrics machine: a prometheus-proxy
+  that the server's embedded agent dials over TLS with a token, Prometheus, Grafana with a ReadingBat
+  dashboard and Slack alerts, and a Caddy front end that puts Grafana and the proxy's dashboard on
+  one domain. `docs/monitoring.md` covers the setup and the cutover, which needs readingbat-core 3.7.0.
+  `make proxy-cert` writes the proxy's certificate and token, `make monitoring-up` and
+  `make monitoring-down` run the stack locally, and `make proxy-image` moves the proxy's image and
+  its dashboards to a new prometheus-proxy release. Dependabot watches the stack's images
 
 ### Changed
 - `make release-check` requires the `image-scan` job to have passed for HEAD
