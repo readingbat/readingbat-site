@@ -19,13 +19,15 @@ ENV AGENT_CONFIG=/app/src/main/resources/application.conf
 # next OOM writes none.
 ENV JAVA_TOOL_OPTIONS="-XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/app/dumps -XX:+ExitOnOutOfMemoryError"
 
-# Clear the base image's fixable critical and high CVEs: take the patched zlib and OpenSSL from
-# Alpine's repo ahead of a Temurin rebuild, and drop binutils, which Temurin ships for jlink and
+# Clear the base image's fixable critical and high CVEs: take the patched zlib, OpenSSL and busybox
+# from Alpine's repo ahead of a Temurin rebuild, and drop binutils, which Temurin ships for jlink and
 # nothing here runs. freetype, libpng and apk use zlib, and apk, busybox's wget and coreutils use
-# OpenSSL. The JDK bundles its own zlib and does TLS in Java, so the server uses neither. Their
-# versions then follow the build date rather than the digest. Re-check each on a digest bump: once
-# the base image carries a fix, its upgrade is a no-op and can go.
-RUN apk upgrade --no-cache zlib openssl libssl3 libcrypto3 && apk del --no-cache binutils
+# OpenSSL. The JDK bundles its own zlib and does TLS in Java, so the server uses neither. busybox is
+# the shell and the HEALTHCHECK's wget. Their versions then follow the build date rather than the
+# digest. Re-check each on a digest bump: once the base image carries a fix, its upgrade is a no-op
+# and can go.
+RUN apk upgrade --no-cache zlib openssl libssl3 libcrypto3 busybox busybox-binsh ssl_client \
+  && apk del --no-cache binutils
 
 # Add the user and give it the dumps directory, the only place the server writes. Everything else
 # under /app stays owned by root, so the server cannot modify its own jar, config, or Content.kt.
@@ -40,9 +42,9 @@ WORKDIR /app
 # Mark this container to use the specified $APPLICATION_USER
 USER $APPLICATION_USER
 
-# 8080 the server, 8081 the JMX exporter, 8093 the Prometheus agent's admin server. The agent serves the metrics
-# through its proxy, so they need no port of their own.
-EXPOSE 8080 8081 8093
+# 8080 the server, 8081 the JMX exporter. The agent serves the metrics through its proxy, so they need no port of
+# their own, and its admin server (8093) listens only on the loopback address.
+EXPOSE 8080 8081
 
 # Shell form so the check follows the PORT override that application.conf honors.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \

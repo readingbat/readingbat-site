@@ -41,13 +41,16 @@ rolled back to the deployment that was running.
 ### A release that changes the app's settings
 
 Some releases need a setting changed along with the image, such as 3.6.0's `DBMS_URL`
-(see `RELEASE_NOTES.md`), or the first on readingbat-core 3.7.0 or later, where
-`AGENT_ENABLED=true` becomes `PROMETHEUS_PROXY=metrics.readingbat.com`. Push the image, change
-the setting in the app (`Settings`, the `pambrose-readingbat` component, `Environment Variables`),
-then run `make deploy`. That release also adds a proxy path, `readingbat_agent_metrics`, for the
-agent's own metrics: once it is deployed, add `machines/prometheus/readingbat-agent-job.yml` under
-`scrape_configs` in the metrics machine's `/etc/prometheus/prometheus.yml`, and reload
-Prometheus with `killall -HUP prometheus`.
+(see `RELEASE_NOTES.md`), or the first on readingbat-core 3.7.0 or later, which refuses to start
+while `AGENT_ENABLED=true` is set, so that variable has to go. Push the image, change the setting
+in the app (`Settings`, the `pambrose-readingbat` component, `Environment Variables`), then run
+`make deploy`.
+
+The Prometheus agent is off for now: it starts only when `PROMETHEUS_PROXY` names the proxy. To
+turn it on, set `PROMETHEUS_PROXY=metrics.readingbat.com` and run `make deploy`. Then add
+`machines/prometheus/readingbat-agent-job.yml`, the job for the agent's own metrics at
+`readingbat_agent_metrics`, under `scrape_configs` in the metrics machine's
+`/etc/prometheus/prometheus.yml`, and reload Prometheus with `killall -HUP prometheus`.
 
 Saving a setting starts a deployment of its own, but that deployment reuses the image the app
 already has instead of pulling `:latest`. So it runs the old image with the new setting, and

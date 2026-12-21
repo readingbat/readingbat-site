@@ -17,16 +17,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI's `readingbat-core` steps moved to the composite action
   `.github/actions/provide-readingbat-core`, shared by `ci.yml` and `security.yml`
 - **The Prometheus agent's settings move to `prometheus-proxy.agent` in `application.conf`.**
-  readingbat-core 3.7.0 embeds the agent with prometheus-proxy's Ktor plugin, which starts it when
-  `PROMETHEUS_PROXY` names the proxy, and stops at startup while `AGENT_ENABLED` is `true`. The
-  app's settings change with this release: replace `AGENT_ENABLED=true` with
-  `PROMETHEUS_PROXY=metrics.readingbat.com` before `make deploy`. The old image runs without its
-  agent until then, while the new one would not start with `AGENT_ENABLED` still set. The server's
-  metrics stay at `agent_metrics`, now read in-process, so the image no longer exposes port 8083
-  and `docker-compose.yml` no longer maps it. The agent's own metrics, which that path used to
-  carry, move to `readingbat_agent_metrics`, which needs a Prometheus job of its own:
-  `machines/prometheus/readingbat-agent-job.yml`, to add to the metrics machine's
-  `/etc/prometheus/prometheus.yml` after the deploy
+  readingbat-core 3.7.0 embeds the agent with prometheus-proxy's Ktor plugin, which starts it only
+  when `PROMETHEUS_PROXY` names the proxy, and stops at startup while `AGENT_ENABLED` is `true`.
+  The app's settings change with this release: remove `AGENT_ENABLED` before `make deploy`. The
+  old image runs without its agent until then, while the new one would not start with
+  `AGENT_ENABLED` still set. Production leaves `PROMETHEUS_PROXY` unset for now, so the agent stays
+  off and the proxy's `agent_metrics` path goes unanswered until `PROMETHEUS_PROXY=metrics.readingbat.com`
+  turns it on. Once on, the agent reads the server's metrics in-process for `agent_metrics`, so the
+  image no longer exposes port 8083 and `docker-compose.yml` no longer maps it. The agent's own
+  metrics, which that path used to carry, move to `readingbat_agent_metrics`, which needs a
+  Prometheus job of its own: `machines/prometheus/readingbat-agent-job.yml`, to add to the metrics
+  machine's `/etc/prometheus/prometheus.yml` once the agent runs
 - Bumped `readingbat-core` to 3.8.0, by way of 3.6.2 and 3.7.0. 3.6.2, a drop-in dependency
   release, no longer reads the `RESEND_API_KEY` and `RESEND_SENDER_EMAIL` settings, which nothing
   used, so a deployment that still sets them can drop them. 3.8.0 waits at most 5 seconds for the
@@ -58,6 +59,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `readingbat-core` 3.8.0 brings prometheus-proxy 4.11.0, whose Netty 4.2.22.Final fixes two
   high-rated advisories (CVE-2026-147423 and CVE-2026-147407) and CVE-2026-147405. The first is a
   denial of service in the HTTP/2 code the embedded agent's gRPC connection runs on
+- The embedded agent's admin server (port 8093: ping, healthcheck, version, and thread dump) listens
+  on 127.0.0.1 instead of every interface, and the image no longer exposes 8093. It answers without
+  authenticating, and only the agent, in the same container, reads it. prometheus-proxy 4.11.0
+  warns at startup about an admin server left open on every interface
+- Added `busybox`, `busybox-binsh` and `ssl_client` to the Dockerfile's `apk upgrade`, taking
+  Alpine's busybox 1.37.0-r35 over the base image's r31 and clearing three high-severity advisories
+  that Trivy's `image-scan` now fails on: a heap overflow in wget's FTP resume (CVE-2026-124747), an
+  information disclosure (CVE-2026-140044), and a heap-overflow denial of service (CVE-2026-38754).
+  busybox is the image's shell and the `HEALTHCHECK`'s `wget`
 
 ## [3.6.1] — 2026-11-03
 
