@@ -19,11 +19,33 @@
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
   "id": null,
-  "links": [],
+  "links": [
+    {
+      "asDropdown": false,
+      "icon": "external link",
+      "includeVars": false,
+      "keepTime": true,
+      "tags": [
+        "prometheus-proxy"
+      ],
+      "targetBlank": false,
+      "title": "Prometheus Proxy dashboards",
+      "tooltip": "",
+      "type": "dashboards"
+    }
+  ],
   "panels": [
     {
-      "collapsed": false,
       "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "id": 50,
+      "options": { "content": "", "mode": "markdown" },
+      "title": "Prometheus Agents",
+      "transparent": true,
+      "type": "text"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 1 },
       "id": 20,
       "title": "Overview",
       "type": "row"
@@ -33,7 +55,7 @@
       "title": "Agent Count",
       "type": "stat",
       "datasource": { "type": "prometheus", "uid": "${datasource}" },
-      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 1 },
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 2 },
       "targets": [
         {
           "expr": "count(agent_start_time_seconds{job=~\"$agent\"}) or vector(0)",
@@ -71,7 +93,7 @@
       "title": "Total Scrape Rate",
       "type": "stat",
       "datasource": { "type": "prometheus", "uid": "${datasource}" },
-      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 1 },
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 2 },
       "targets": [
         {
           "expr": "sum(rate(agent_scrape_request_count_total{job=~\"$agent\"}[$__rate_interval]))",
@@ -109,7 +131,7 @@
       "title": "Agent Uptime",
       "type": "table",
       "datasource": { "type": "prometheus", "uid": "${datasource}" },
-      "gridPos": { "h": 5, "w": 12, "x": 0, "y": 5 },
+      "gridPos": { "h": 5, "w": 8, "x": 0, "y": 6 },
       "targets": [
         {
           "expr": "time() - agent_start_time_seconds{job=~\"$agent\"}",
@@ -156,7 +178,7 @@
     },
     {
       "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 10 },
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 11 },
       "id": 21,
       "title": "Connections",
       "type": "row"
@@ -166,7 +188,7 @@
       "title": "Successful Connections/sec",
       "type": "timeseries",
       "datasource": { "type": "prometheus", "uid": "${datasource}" },
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 11 },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 12 },
       "targets": [
         {
           "expr": "sum by (job) (rate(agent_connect_count_total{type=\"success\", job=~\"$agent\"}[$__rate_interval]))",
@@ -215,7 +237,7 @@
       "title": "Connection Failures & Rejections",
       "type": "timeseries",
       "datasource": { "type": "prometheus", "uid": "${datasource}" },
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 11 },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 12 },
       "targets": [
         {
           "expr": "sum by (job, type) (rate(agent_connect_count_total{type=~\"failure|rejected\", job=~\"$agent\"}[$__rate_interval]))",
@@ -261,7 +283,7 @@
     },
     {
       "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 27 },
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 28 },
       "id": 22,
       "title": "Scrape Activity",
       "type": "row"
@@ -271,7 +293,7 @@
       "title": "Scrape Request Rate by Agent",
       "type": "timeseries",
       "datasource": { "type": "prometheus", "uid": "${datasource}" },
-      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 28 },
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 29 },
       "targets": [
         {
           "expr": "sum by (job) (rate(agent_scrape_request_count_total{job=~\"$agent\"}[$__rate_interval]))",
@@ -320,7 +342,7 @@
       "title": "Unsuccessful Scrapes by Agent",
       "type": "timeseries",
       "datasource": { "type": "prometheus", "uid": "${datasource}" },
-      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 28 },
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 29 },
       "targets": [
         {
           "expr": "sum by (job, type) (rate(agent_scrape_request_count_total{type!=\"success\", job=~\"$agent\"}[$__rate_interval]))",
@@ -369,7 +391,7 @@
       "title": "Scrape Result Types",
       "type": "timeseries",
       "datasource": { "type": "prometheus", "uid": "${datasource}" },
-      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 28 },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 29 },
       "targets": [
         {
           "expr": "sum by (type) (rate(agent_scrape_result_count_total{job=~\"$agent\"}[$__rate_interval]))",
@@ -415,7 +437,7 @@
     },
     {
       "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 53 },
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 62 },
       "id": 23,
       "title": "Latency",
       "type": "row"
@@ -425,7 +447,7 @@
       "title": "Scrape Latency P50/P90/P99",
       "type": "timeseries",
       "datasource": { "type": "prometheus", "uid": "${datasource}" },
-      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 54 },
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 63 },
       "targets": [
         {
           "expr": "histogram_quantile(0.5, sum by (le) (rate(agent_scrape_request_latency_seconds_bucket{job=~\"$agent\"}[$__rate_interval])))",
@@ -484,7 +506,7 @@
       "title": "Per-Agent P99 Latency",
       "type": "timeseries",
       "datasource": { "type": "prometheus", "uid": "${datasource}" },
-      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 54 },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 63 },
       "targets": [
         {
           "expr": "histogram_quantile(0.99, sum by (le, agent_name) (rate(agent_scrape_request_latency_seconds_bucket{job=~\"$agent\"}[$__rate_interval])))",
@@ -530,7 +552,7 @@
     },
     {
       "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 62 },
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 71 },
       "id": 24,
       "title": "Agent Internals",
       "type": "row"
@@ -540,7 +562,7 @@
       "title": "Scrape Backlog Size",
       "type": "timeseries",
       "datasource": { "type": "prometheus", "uid": "${datasource}" },
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 63 },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 72 },
       "targets": [
         {
           "expr": "agent_scrape_backlog_size{job=~\"$agent\"}",
@@ -588,7 +610,7 @@
       "title": "HTTP Client Cache Size",
       "type": "timeseries",
       "datasource": { "type": "prometheus", "uid": "${datasource}" },
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 63 },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 72 },
       "targets": [
         {
           "expr": "agent_client_cache_size{job=~\"$agent\"}",
@@ -636,7 +658,7 @@
       "title": "Connected",
       "type": "stat",
       "datasource": { "type": "prometheus", "uid": "${datasource}" },
-      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 1 },
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 2 },
       "targets": [
         { "expr": "sum(agent_connected{job=~\"$agent\"}) or vector(0)", "legendFormat": "", "refId": "A" }
       ],
@@ -671,7 +693,7 @@
       "title": "Not on Primary",
       "type": "stat",
       "datasource": { "type": "prometheus", "uid": "${datasource}" },
-      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 1 },
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 2 },
       "targets": [
         {
           "expr": "count(agent_proxy_endpoint_index{job=~\"$agent\"} > 0) or vector(0)",
@@ -710,7 +732,7 @@
       "title": "Versions",
       "type": "table",
       "datasource": { "type": "prometheus", "uid": "${datasource}" },
-      "gridPos": { "h": 5, "w": 12, "x": 12, "y": 5 },
+      "gridPos": { "h": 5, "w": 8, "x": 8, "y": 6 },
       "targets": [
         {
           "expr": "agent_build_info{job=~\"$agent\"}",
@@ -747,11 +769,116 @@
       ]
     },
     {
+      "id": 43,
+      "title": "TLS Certificate Expires In",
+      "type": "stat",
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 2 },
+      "targets": [
+        {
+          "expr": "(min by (material) (agent_tls_cert_expiry_timestamp_seconds{job=~\"$agent\"}) - time()) / 86400",
+          "legendFormat": "{{material}}",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "decimals": 0,
+          "unit": "suffix: days",
+          "mappings": [
+            { "type": "special", "options": { "match": "null", "result": { "text": "TLS off", "color": "text", "index": 0 } } }
+          ],
+          "noValue": "TLS off",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "orange", "value": 14 },
+              { "color": "green", "value": 30 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value_and_name",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        }
+      },
+      "description": "Days until the first certificate to expire among the agents' TLS collections of each kind, from agent_tls_cert_expiry_timestamp_seconds: trust, the collection an agent checks the proxy's certificate against, and with mutual TLS cert, its own certificate chain. Orange under 30 days, and red under 14, when AgentTlsCertExpiringSoon warns. The TLS Certificate Expiry table names the agent. With TLS off on every agent, it reads TLS off."
+    },
+    {
+      "id": 44,
+      "title": "TLS Certificate Expiry",
+      "type": "table",
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "gridPos": { "h": 5, "w": 8, "x": 16, "y": 6 },
+      "targets": [
+        {
+          "expr": "(agent_tls_cert_expiry_timestamp_seconds{job=~\"$agent\"} - time()) / 86400 * on (launch_id) group_left (agent_name) max by (launch_id, agent_name) (agent_build_info{job=~\"$agent\"})",
+          "legendFormat": "",
+          "refId": "A",
+          "format": "table",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "decimals": 0,
+          "unit": "suffix: days",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "orange", "value": 14 },
+              { "color": "green", "value": 30 }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byType", "options": "number" },
+            "properties": [
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "footer": { "show": false }
+      },
+      "transformations": [
+        {
+          "id": "sortBy",
+          "options": { "fields": {}, "sort": [{ "field": "Value", "desc": false }] }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": { "Time": true, "__name__": true, "instance": true, "launch_id": true },
+            "indexByName": { "agent_name": 0, "job": 1, "material": 2, "Value": 3 },
+            "renameByName": { "agent_name": "Agent", "job": "Job", "material": "Material", "Value": "Expires In" }
+          }
+        }
+      ],
+      "description": "Days until each agent's TLS collections expire, soonest first: trust, the collection an agent checks the proxy's certificate against, and with mutual TLS cert, its own certificate chain. Each is the first of the collection's certificates to expire, from agent_tls_cert_expiry_timestamp_seconds, joined to agent_build_info for the agent's name."
+    },
+    {
       "id": 29,
       "title": "Connected, by Agent",
       "type": "timeseries",
       "datasource": { "type": "prometheus", "uid": "${datasource}" },
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 19 },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 20 },
       "targets": [
         { "expr": "max by (job) (agent_connected{job=~\"$agent\"})", "legendFormat": "{{job}}", "refId": "A" }
       ],
@@ -797,7 +924,7 @@
       "title": "Disconnects & Endpoint Advances",
       "type": "timeseries",
       "datasource": { "type": "prometheus", "uid": "${datasource}" },
-      "gridPos": { "h": 8, "w": 6, "x": 12, "y": 19 },
+      "gridPos": { "h": 8, "w": 6, "x": 12, "y": 20 },
       "targets": [
         {
           "expr": "sum by (job) (rate(agent_disconnects_total{job=~\"$agent\"}[$__rate_interval]))",
@@ -852,7 +979,7 @@
       "title": "Heartbeats by Outcome",
       "type": "timeseries",
       "datasource": { "type": "prometheus", "uid": "${datasource}" },
-      "gridPos": { "h": 8, "w": 6, "x": 18, "y": 19 },
+      "gridPos": { "h": 8, "w": 6, "x": 18, "y": 20 },
       "targets": [
         {
           "expr": "sum by (outcome) (rate(agent_heartbeats_total{job=~\"$agent\"}[$__rate_interval]))",
@@ -902,7 +1029,7 @@
       "title": "Scrape Retries",
       "type": "timeseries",
       "datasource": { "type": "prometheus", "uid": "${datasource}" },
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 36 },
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 37 },
       "targets": [
         {
           "expr": "sum by (job) (rate(agent_scrape_retries_total{job=~\"$agent\"}[$__rate_interval]))",
@@ -952,7 +1079,7 @@
       "title": "Filter Fail-Open by Path",
       "type": "timeseries",
       "datasource": { "type": "prometheus", "uid": "${datasource}" },
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 36 },
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 37 },
       "targets": [
         {
           "expr": "sum by (path, reason) (rate(agent_filter_fail_open_total{job=~\"$agent\"}[$__rate_interval]))",
@@ -998,8 +1125,58 @@
       "description": "Scrapes a path's metric filter let through unfiltered: a body not text, or not valid UTF-8."
     },
     {
+      "id": 45,
+      "title": "Stuck In-Process Sources",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 37 },
+      "targets": [
+        {
+          "expr": "sum by (job) (agent_stuck_sources{job=~\"$agent\"})",
+          "legendFormat": "{{job}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "gradientMode": "none",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": { "type": "linear" },
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": { "group": "A", "mode": "none" },
+            "thresholdsStyle": { "mode": "off" }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "calcs": [], "displayMode": "list", "placement": "bottom" },
+        "tooltip": { "mode": "single", "sort": "none" }
+      },
+      "description": "Each agent's in-process sources (an embedded host's source()) with a call that outlived its scrape's timeout and hasn't returned, which fail their scrapes until it does. Only an agent with such a source reports it."
+    },
+    {
       "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 44 },
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 45 },
       "id": 34,
       "title": "Paths & Discovery",
       "type": "row"
@@ -1009,7 +1186,7 @@
       "title": "Registered Paths by Source",
       "type": "timeseries",
       "datasource": { "type": "prometheus", "uid": "${datasource}" },
-      "gridPos": { "h": 8, "w": 6, "x": 0, "y": 45 },
+      "gridPos": { "h": 8, "w": 6, "x": 0, "y": 46 },
       "targets": [
         { "expr": "sum by (source) (agent_paths{job=~\"$agent\"})", "legendFormat": "{{source}}", "refId": "A" }
       ],
@@ -1050,11 +1227,103 @@
       }
     },
     {
+      "id": 46,
+      "title": "Waiting Paths by Reason",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "gridPos": { "h": 8, "w": 6, "x": 6, "y": 46 },
+      "targets": [
+        {
+          "expr": "sum by (job, reason) (agent_paths_waiting{job=~\"$agent\"})",
+          "legendFormat": "{{job}}: {{reason}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "gradientMode": "none",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": { "type": "linear" },
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": { "group": "A", "mode": "none" },
+            "thresholdsStyle": { "mode": "off" }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "calcs": [], "displayMode": "list", "placement": "bottom" },
+        "tooltip": { "mode": "single", "sort": "none" }
+      },
+      "description": "Each agent's paths that aren't registered with the proxy: taken_over, by another agent, which this one takes back once no agent serves them, or retrying a refusal that can clear or a call that failed. AgentPathsWaiting warns once one has waited 10 minutes. A displaced agent shows here only while Prometheus can still read its metrics: through its metrics port, or a metrics path the other agent doesn't serve too."
+    },
+    {
+      "id": 47,
+      "title": "Takeovers",
+      "type": "stat",
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "gridPos": { "h": 8, "w": 6, "x": 12, "y": 46 },
+      "targets": [
+        {
+          "expr": "sum by (job) (increase(agent_path_takeovers_total{job=~\"$agent\"}[$__range]))",
+          "legendFormat": "{{job}}",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 1 }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value_and_name",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        }
+      },
+      "description": "Paths the proxy told each agent another agent took over, over the dashboard's time range."
+    },
+    {
       "id": 36,
       "title": "Path Rejections by Cause",
       "type": "timeseries",
       "datasource": { "type": "prometheus", "uid": "${datasource}" },
-      "gridPos": { "h": 8, "w": 6, "x": 6, "y": 45 },
+      "gridPos": { "h": 8, "w": 6, "x": 18, "y": 46 },
       "targets": [
         {
           "expr": "sum by (cause) (rate(agent_path_rejections_total{job=~\"$agent\"}[$__rate_interval]))",
@@ -1104,7 +1373,7 @@
       "title": "Discovery Reconciles by Outcome",
       "type": "timeseries",
       "datasource": { "type": "prometheus", "uid": "${datasource}" },
-      "gridPos": { "h": 8, "w": 6, "x": 12, "y": 45 },
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 54 },
       "targets": [
         {
           "expr": "sum by (outcome) (rate(agent_discovery_reconciles_total{job=~\"$agent\"}[$__rate_interval]))",
@@ -1153,7 +1422,7 @@
       "title": "Since Last Discovery",
       "type": "stat",
       "datasource": { "type": "prometheus", "uid": "${datasource}" },
-      "gridPos": { "h": 8, "w": 6, "x": 18, "y": 45 },
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 54 },
       "targets": [
         {
           "expr": "time() - max by (job) (agent_discovery_last_success_timestamp_seconds{job=~\"$agent\"})",
@@ -1190,11 +1459,61 @@
       "description": "How long since each agent's path discovery last read its file successfully. It reads it every agent.discovery.reconcileIntervalSecs, 30 seconds by default, while the agent is connected: yellow from 2 minutes, red from 5."
     },
     {
+      "id": 48,
+      "title": "Skipped Discovery Entries",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 54 },
+      "targets": [
+        {
+          "expr": "sum by (job) (agent_discovery_skipped_entries{job=~\"$agent\"})",
+          "legendFormat": "{{job}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "gradientMode": "none",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": { "type": "linear" },
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": { "group": "A", "mode": "none" },
+            "thresholdsStyle": { "mode": "off" }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "calcs": [], "displayMode": "list", "placement": "bottom" },
+        "tooltip": { "mode": "single", "sort": "none" }
+      },
+      "description": "Entries the discovery file's last read skipped, each needing a single-segment path and a URL. The agent's dashboard and /debug page list them; AgentDiscoverySkippedEntries warns once one has stayed 5 minutes."
+    },
+    {
       "id": 39,
       "title": "Queue Wait P50/P90/P99",
       "type": "timeseries",
       "datasource": { "type": "prometheus", "uid": "${datasource}" },
-      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 54 },
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 63 },
       "targets": [
         {
           "expr": "histogram_quantile(0.5, sum by (le) (rate(agent_scrape_queue_wait_seconds_bucket{job=~\"$agent\"}[$__rate_interval])))",
@@ -1251,7 +1570,7 @@
     },
     {
       "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 71 },
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 80 },
       "id": 40,
       "title": "Dashboard",
       "type": "row"
@@ -1261,7 +1580,7 @@
       "title": "Dashboard Logins by Outcome",
       "type": "timeseries",
       "datasource": { "type": "prometheus", "uid": "${datasource}" },
-      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 72 },
+      "gridPos": { "h": 6, "w": 6, "x": 0, "y": 81 },
       "targets": [
         {
           "expr": "sum by (outcome) (rate(agent_dashboard_logins_total{job=~\"$agent\"}[$__rate_interval]))",
@@ -1306,11 +1625,61 @@
       }
     },
     {
+      "id": 51,
+      "title": "Dashboard Refusals by Header",
+      "type": "timeseries",
+      "description": "The agent dashboard's requests refused for their Origin or Host, which its allowedOrigins and allowedHosts don't list.",
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "gridPos": { "h": 6, "w": 6, "x": 6, "y": 81 },
+      "targets": [
+        {
+          "expr": "sum by (reason) (rate(agent_dashboard_refusals_total{job=~\"$agent\"}[$__rate_interval]))",
+          "legendFormat": "{{reason}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "gradientMode": "none",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": { "type": "linear" },
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": { "group": "A", "mode": "none" },
+            "thresholdsStyle": { "mode": "off" }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null }
+            ]
+          },
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "calcs": [], "displayMode": "list", "placement": "bottom" },
+        "tooltip": { "mode": "single", "sort": "none" }
+      }
+    },
+    {
       "id": 42,
       "title": "Open Dashboard Pages",
       "type": "timeseries",
       "datasource": { "type": "prometheus", "uid": "${datasource}" },
-      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 72 },
+      "gridPos": { "h": 6, "w": 6, "x": 12, "y": 81 },
       "targets": [
         { "expr": "sum by (job) (agent_dashboard_sessions{job=~\"$agent\"})", "legendFormat": "{{job}}", "refId": "A" }
       ],
@@ -1349,11 +1718,74 @@
         "legend": { "calcs": [], "displayMode": "list", "placement": "bottom" },
         "tooltip": { "mode": "single", "sort": "none" }
       }
+    },
+    {
+      "id": 49,
+      "title": "Dashboard Relay",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "gridPos": { "h": 6, "w": 6, "x": 18, "y": 81 },
+      "targets": [
+        {
+          "expr": "max by (job) (agent_dashboard_relay_up{job=~\"$agent\"})",
+          "legendFormat": "Up: {{job}}",
+          "refId": "A"
+        },
+        {
+          "expr": "sum by (job) (rate(agent_dashboard_relay_failures_total{job=~\"$agent\"}[$__rate_interval]))",
+          "legendFormat": "Failures: {{job}}",
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "gradientMode": "none",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": { "type": "linear" },
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": { "group": "A", "mode": "none" },
+            "thresholdsStyle": { "mode": "off" }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byFrameRefID", "options": "B" },
+            "properties": [
+              { "id": "unit", "value": "ops" },
+              { "id": "custom.axisPlacement", "value": "right" }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": { "calcs": [], "displayMode": "list", "placement": "bottom" },
+        "tooltip": { "mode": "single", "sort": "none" }
+      },
+      "description": "1 while each agent's relay to the proxy's screens page is open, 0 while it waits to retry after a failure, and its failures per second, on the right axis. Only an agent connected to a proxy with agent screens on reports the relay. A relay failure never ends the agent's connection."
     }
   ],
   "refresh": "30s",
   "schemaVersion": 39,
-  "tags": ["prometheus", "agent"],
+  "tags": ["prometheus", "agent", "prometheus-proxy"],
   "templating": {
     "list": [
       {

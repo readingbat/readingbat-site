@@ -4,7 +4,7 @@
 # prometheus-proxy version readingbat-core's agent is built with (prometheus-proxy in readingbat-core's
 # gradle/libs.versions.toml): make proxy-image PROXY_VERSION=x.y.z moves this line, pinned to the image's digest, and
 # the two Grafana dashboards that come with each release.
-FROM pambrose/prometheus-proxy:4.8.0@sha256:c0af6806dbd4a8983442b97e80b4e31499a2ce75448975d82fee48691f73d374
+FROM pambrose/prometheus-proxy:4.11.0@sha256:cc603ee830a83a7663f50d9add59b8b56ea4f1f5d0dabf052e96c42c921e7c34
 
 COPY proxy.conf /app/proxy.conf
 ENV PROXY_CONFIG=/app/proxy.conf
