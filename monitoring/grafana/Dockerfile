@@ -1,7 +1,7 @@
 # Grafana on Railway (docs/monitoring.md), with its data source, the dashboards and the Slack alerts built in. Its own
 # database lives on the volume Railway mounts at /var/lib/grafana, so the dashboards go elsewhere: the volume would hide
 # anything the image put there.
-FROM grafana/grafana:13.3.1@sha256:0615ec4fbd4072004b7d86b46ded63013a74b7d6eb1119273dd89e8fa25c13cf
+FROM grafana/grafana:13.4.0@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2
 
 COPY provisioning /etc/grafana/provisioning
 COPY dashboards /etc/grafana/dashboards
