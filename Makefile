@@ -1,7 +1,7 @@
 .PHONY: default help clean clean-all build tests uberjar run-uber cc run versions versions-all lint detekt \
 		detekt-baseline format docker-build docker-scan docker-push docker-verify release release-check \
-		_check-checkout _check-core _confirm-release deploy logs upgrade-wrapper \
-		_require-version _require-final-version _require-gradle-version
+		_check-checkout _check-core _confirm-release deploy logs upgrade-wrapper proxy-cert monitoring-up \
+		monitoring-down proxy-image _require-version _require-final-version _require-gradle-version
 
 VERSION := $(shell sed -n 's/^version=\(.*\)/\1/p' gradle.properties)
 GRADLE_VERSION := $(shell sed -n 's/^gradle-wrapper = "\(.*\)"/\1/p' gradle/libs.versions.toml)
@@ -35,6 +35,12 @@ LOCAL_MAVEN_REPO ?= $(HOME)/.m2/repository
 # The Digital Ocean App Platform app that runs $(IMAGE_NAME):latest. deploy and logs look it up by name with doctl, which
 # must be installed and authenticated (doctl auth init).
 DO_APP_NAME := readingbat
+# The monitoring stack Railway runs (monitoring/, docs/monitoring.md). make proxy-cert writes the proxy's certificate,
+# its key and the agents' token here, which is gitignored; monitoring-up runs the stack locally with them.
+PROXY_SECRETS_DIR := secrets/prometheus-proxy
+MONITORING_COMPOSE := docker compose -f monitoring/docker-compose.yml
+PROXY_IMAGE := pambrose/prometheus-proxy
+PROXY_DASHBOARDS := monitoring/grafana/dashboards
 # Shell for the start of a recipe line: sets $$id to the app's ID, or fails.
 DO_APP_ID = id=$$(doctl apps list --format ID,Spec.Name --no-header | awk '$$2 == "$(DO_APP_NAME)" { print $$1 }'); \
 	[ -n "$$id" ] || { echo "ERROR: found no Digital Ocean app named $(DO_APP_NAME); is doctl installed and" \
@@ -245,6 +251,69 @@ deploy: docker-verify ## Deploy VERSION (:latest) to the Digital Ocean app, pull
 logs: ## Follow the Digital Ocean app's runtime log (doctl; Ctrl-C to stop)
 	@$(DO_APP_ID); \
 	doctl apps logs "$$id" --follow --type run
+
+# The certificate is issued to prometheus-proxy for 10 years. The agent checks that name (PROMETHEUS_PROXY_AUTHORITY's
+# default) rather than the host it dials, so the certificate doesn't depend on Railway's TCP proxy address.
+proxy-cert: ## Write the prometheus-proxy's TLS certificate, key and agent token to secrets/prometheus-proxy (never replaces them)
+	@if [ -e $(PROXY_SECRETS_DIR)/proxy.key ]; then \
+		echo "ERROR: $(PROXY_SECRETS_DIR) already has a key. Move the directory away to make new ones, and give the" \
+			"proxy and the app the new values" >&2; exit 1; \
+	fi
+	@mkdir -p $(PROXY_SECRETS_DIR) && chmod 700 $(PROXY_SECRETS_DIR)
+	@(umask 077; openssl req -x509 -newkey rsa:3072 -nodes -days 3650 -subj "/CN=prometheus-proxy" \
+		-addext "subjectAltName=DNS:prometheus-proxy" \
+		-keyout $(PROXY_SECRETS_DIR)/proxy.key -out $(PROXY_SECRETS_DIR)/proxy.crt 2>/dev/null \
+		&& openssl rand -hex 32 > $(PROXY_SECRETS_DIR)/agent-token) || exit 1
+	@echo "Wrote $(PROXY_SECRETS_DIR)/proxy.crt, proxy.key and agent-token."
+	@echo "Railway's variables and the Digital Ocean app's take one line, so give the certificate and key as base64:"
+	@printf '%s\n' "  base64 < $(PROXY_SECRETS_DIR)/proxy.crt | tr -d '\n'   Railway CERT_CHAIN_PEM, the app's PROMETHEUS_PROXY_CERT"
+	@printf '%s\n' "  base64 < $(PROXY_SECRETS_DIR)/proxy.key | tr -d '\n'   Railway PRIVATE_KEY_PEM"
+	@echo "  cat $(PROXY_SECRETS_DIR)/agent-token                  Railway AGENT_TOKEN, the app's PROMETHEUS_AGENT_TOKEN"
+
+monitoring-up: ## Run the monitoring stack locally: the proxy's dashboard and /screens on :8094 (DASHBOARD_PASSWORD), Grafana on :3300, Prometheus on :9090, the agent port on :50051
+	@[ -e $(PROXY_SECRETS_DIR)/proxy.key ] || { echo "ERROR: run make proxy-cert first" >&2; exit 1; }
+	@[ -n "$$DASHBOARD_PASSWORD" ] || { echo "ERROR: set DASHBOARD_PASSWORD, the login of the proxy's dashboard and" \
+		"its screens page: read -rs DASHBOARD_PASSWORD && export DASHBOARD_PASSWORD" >&2; exit 1; }
+	@AGENT_TOKEN="$$(cat $(PROXY_SECRETS_DIR)/agent-token)" \
+		CERT_CHAIN_PEM="$$(cat $(PROXY_SECRETS_DIR)/proxy.crt)" \
+		PRIVATE_KEY_PEM="$$(cat $(PROXY_SECRETS_DIR)/proxy.key)" \
+		$(MONITORING_COMPOSE) up --build --detach
+	@echo "The proxy's screens: http://localhost:8094/screens, and its dashboard: http://localhost:8094/dashboard" \
+		"($${DASHBOARD_USERNAME:-admin}, and DASHBOARD_PASSWORD)"
+	@echo "Grafana: http://localhost:3300 (admin / admin, or GF_SECURITY_ADMIN_PASSWORD). Prometheus: http://localhost:9090"
+	@echo "To send it the server's metrics (readingbat-core 3.7.0 on), run make run with:"
+	@echo "  PROMETHEUS_PROXY=127.0.0.1:50051"
+	@echo "  PROMETHEUS_AGENT_TOKEN=\$$(cat $(PROXY_SECRETS_DIR)/agent-token)"
+	@printf '%s\n' "  PROMETHEUS_PROXY_CERT=\$$(base64 < $(PROXY_SECRETS_DIR)/proxy.crt | tr -d '\n')"
+
+monitoring-down: ## Stop the local monitoring stack (its Prometheus and Grafana data are kept)
+	@$(MONITORING_COMPOSE) down
+
+# The proxy's image stays at the prometheus-proxy version readingbat-core's agent is built with, which the site's catalog
+# doesn't name, so the version is given: make proxy-image PROXY_VERSION=4.8.0. Each release ships the two dashboards
+# that read its metrics, which move with it. The three files are fetched into a directory of their own first, so a
+# failed download changes nothing.
+proxy-image: ## Move the proxy's image, pinned to its digest, and its two Grafana dashboards to PROXY_VERSION
+	@version='$(PROXY_VERSION)'; \
+	[ -n "$$version" ] || { echo "ERROR: give the version: make proxy-image PROXY_VERSION=x.y.z, the prometheus-proxy" \
+		"in readingbat-core's gradle/libs.versions.toml" >&2; exit 1; }; \
+	digest=$$(docker buildx imagetools inspect "$(PROXY_IMAGE):$$version" --format '{{.Manifest.Digest}}') \
+		&& case "$$digest" in sha256:*) ;; *) false ;; esac \
+		|| { echo "ERROR: no $(PROXY_IMAGE):$$version image to pin" >&2; exit 1; }; \
+	tmp=$$(mktemp -d) || exit 1; \
+	release=https://raw.githubusercontent.com/pambrose/prometheus-proxy/$$version/grafana; \
+	curl -fsSL -o "$$tmp/proxy.json" "$$release/prometheus-proxy.json" \
+		&& curl -fsSL -o "$$tmp/agents.json" "$$release/prometheus-agents.json" \
+		&& sed "s|^FROM $(PROXY_IMAGE):.*|FROM $(PROXY_IMAGE):$$version@$$digest|" monitoring/proxy/Dockerfile \
+			> "$$tmp/Dockerfile" \
+		&& cp "$$tmp/Dockerfile" monitoring/proxy/Dockerfile \
+		&& cp "$$tmp/proxy.json" $(PROXY_DASHBOARDS)/PrometheusProxyDashboard.json \
+		&& cp "$$tmp/agents.json" $(PROXY_DASHBOARDS)/PrometheusAgentsDashboard.json; \
+	status=$$?; \
+	rm -f "$$tmp/proxy.json" "$$tmp/agents.json" "$$tmp/Dockerfile"; rmdir "$$tmp"; \
+	[ $$status -eq 0 ] || { echo "ERROR: could not fetch prometheus-proxy $$version's Grafana dashboards" >&2; exit 1; }; \
+	echo "monitoring/proxy/Dockerfile: $(PROXY_IMAGE):$$version@$$digest"; \
+	echo "$(PROXY_DASHBOARDS): PrometheusProxyDashboard.json and PrometheusAgentsDashboard.json from $$version"
 
 upgrade-wrapper: _require-gradle-version ## Upgrade the Gradle wrapper to the catalog version
 	# Gradle's documented upgrade procedure: the first run rewrites

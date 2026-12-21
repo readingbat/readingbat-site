@@ -1,0 +1,12 @@
+# The dashboards in monitoring/grafana/dashboards, which the image copies to /etc/grafana/dashboards. A change made in
+# Grafana is not kept: export the dashboard's JSON into the repo instead.
+apiVersion: 1
+
+providers:
+  - name: readingbat
+    folder: ReadingBat
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/dashboards

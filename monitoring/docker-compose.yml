@@ -1,0 +1,63 @@
+# The Railway monitoring stack on this machine, built from the same Dockerfiles and configuration, for trying a change
+# before it reaches Railway (docs/monitoring.md). Start it with make monitoring-up, which passes the proxy's
+# certificate, key and token from make proxy-cert. Each service answers to its Railway private name too, so
+# prometheus.yml and the Grafana data source work here unchanged.
+name: readingbat-monitoring
+
+services:
+  prometheus-proxy:
+    build: ./proxy
+    # make monitoring-up sets them, and each is passed on only when set. They are not required here, which would refuse
+    # docker compose logs and down without them too: proxy.conf refuses to start the proxy instead
+    environment:
+      - AGENT_TOKEN
+      - CERT_CHAIN_PEM
+      - PRIVATE_KEY_PEM
+      # The login of the proxy's dashboard and its screens page, which proxy.conf requires: admin, unless
+      # DASHBOARD_USERNAME names another. make monitoring-up refuses to start without DASHBOARD_PASSWORD
+      - DASHBOARD_PASSWORD
+      - DASHBOARD_USERNAME
+      # Railway's proxy.conf, with Prometheus added to the screens page (proxy-local.conf, mounted below)
+      - PROXY_CONFIG=/app/proxy-local.conf
+      # The address a browser on this machine reaches Grafana by, and the name it reaches the dashboard by
+      - GRAFANA_URL=http://localhost:3300
+      - SCREENS_HOST=localhost
+    volumes:
+      - ./proxy/proxy-local.conf:/app/proxy-local.conf:ro
+    ports:
+      # make run's agent
+      - "127.0.0.1:50051:50051"
+      # Scrapes, to try one by hand; :8080 is make run's
+      - "127.0.0.1:8180:8080"
+      # The proxy's dashboard and its screens page, /screens
+      - "127.0.0.1:8094:8094"
+    networks:
+      default:
+        aliases: [ prometheus-proxy.railway.internal ]
+
+  prometheus:
+    build: ./prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - prometheus-data:/prometheus
+    networks:
+      default:
+        aliases: [ prometheus.railway.internal ]
+
+  grafana:
+    build: ./grafana
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GF_SECURITY_ADMIN_PASSWORD:-admin}
+      # A real webhook sends the alerts to Slack; this one goes nowhere
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-https://hooks.slack.com/services/T000/B000/local}
+      # The proxy's screens page, the one page that may show Grafana in a frame (monitoring/grafana/Dockerfile)
+      SCREENS_ORIGIN: http://localhost:8094
+    ports:
+      - "127.0.0.1:3300:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+
+volumes:
+  prometheus-data:
+  grafana-data:

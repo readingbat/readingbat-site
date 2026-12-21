@@ -1,0 +1,55 @@
+# Prometheus on Railway (docs/monitoring.md). It reaches the proxy over Railway's private network, where the proxy
+# serves each path the server's embedded agent registered (prometheus-proxy.agent in application.conf). The paths are
+# consolidated: the proxy asks every replica's agent and joins their answers.
+global:
+  scrape_interval: 30s
+  # Under the 15 seconds the agent allows its own scrape, plus the trip through the proxy
+  scrape_timeout: 20s
+  evaluation_interval: 30s
+
+scrape_configs:
+  # The server's metrics, which the agent reads from the server's registry, in-process: readingbat-core's request,
+  # WebSocket, cache and timing meters, and the JVM's. Each series carries agent_id, the server process's id, which
+  # tells the replicas apart. The application label names the app on the dashboards, and the instance names the server
+  # rather than the proxy it comes through
+  - job_name: readingbat
+    metrics_path: /agent_metrics
+    static_configs:
+      - targets: [ 'prometheus-proxy.railway.internal:8080' ]
+        labels:
+          application: readingbat
+    relabel_configs:
+      - target_label: instance
+        replacement: readingbat
+
+  # The JMX exporter's metrics, from the javaagent the image's ENTRYPOINT starts on port 8081, which the agent scrapes
+  # over HTTP. They carry no agent_id, so with more than one replica their series collide in the joined answer
+  - job_name: readingbat-jmx
+    metrics_path: /jmx_metrics
+    static_configs:
+      - targets: [ 'prometheus-proxy.railway.internal:8080' ]
+        labels:
+          application: readingbat
+    relabel_configs:
+      - target_label: instance
+        replacement: readingbat
+
+  # The embedded agent's own metrics, for the Prometheus Agents dashboard: its connection to the proxy and how its
+  # scrapes go, labeled with each agent's launch_id. readingbat-core 3.7.0 adds the path; until a server running it
+  # connects, the proxy answers 404 and the target shows as down
+  - job_name: readingbat-agent
+    metrics_path: /readingbat_agent_metrics
+    static_configs:
+      - targets: [ 'prometheus-proxy.railway.internal:8080' ]
+    relabel_configs:
+      - target_label: instance
+        replacement: readingbat
+
+  # The proxy's own metrics: which agents are connected, and how the scrapes through it go
+  - job_name: prometheus-proxy
+    static_configs:
+      - targets: [ 'prometheus-proxy.railway.internal:8082' ]
+
+  - job_name: prometheus
+    static_configs:
+      - targets: [ 'localhost:9090' ]

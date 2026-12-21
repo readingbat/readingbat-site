@@ -102,6 +102,7 @@ make release                 # gate + test, then push and verify the multi-arch 
 make deploy                  # deploy :latest to Digital Ocean, pulling it again (doctl; checks it is VERSION)
 make logs                    # follow the Digital Ocean app's runtime log (doctl)
 make upgrade-wrapper         # bump the Gradle wrapper to the catalog-pinned version
+make monitoring-up           # run the Railway monitoring stack locally (make proxy-cert first)
 ```
 
 ## Docker
@@ -178,6 +179,15 @@ CI finds the version missing from Central, builds it from its tag, and tests
 the site against that build. `make release-check` refuses a version that is
 neither on Central nor tagged, or that is missing from `~/.m2`. The image is
 built from your `~/.m2` copy, so publish it from the tag itself.
+
+## Monitoring
+
+The server embeds a [prometheus-proxy](https://github.com/pambrose/prometheus-proxy) agent,
+which dials a proxy on [Railway](https://railway.com). Prometheus scrapes the server's
+metrics through it, and Grafana shows them, behind one login-protected domain, and sends
+alerts to Slack. Everything Railway builds is in [`monitoring/`](monitoring), one folder per
+service; [`docs/monitoring.md`](docs/monitoring.md) covers how the pieces connect, the
+setup, rotating the secrets, and what to check when the dashboards go blank.
 
 ## Project conventions
 

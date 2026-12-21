@@ -11,6 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `security.yml`, a GitHub Actions workflow that builds the image and scans it with Trivy on pull
   requests, pushes to `master`, and weekly. It fails on a fixable HIGH or CRITICAL vulnerability,
   and findings from `master` and the weekly run go to code scanning alerts
+- `monitoring/`, the monitoring stack on Railway that replaces the metrics machine: a prometheus-proxy
+  that the server's embedded agent dials over TLS with a token, Prometheus, Grafana with a ReadingBat
+  dashboard and Slack alerts, and a Caddy front end that puts Grafana and the proxy's dashboard on
+  one domain. `docs/monitoring.md` covers the setup and the cutover, which needs readingbat-core 3.7.0.
+  `make proxy-cert` writes the proxy's certificate and token, `make monitoring-up` and
+  `make monitoring-down` run the stack locally, and `make proxy-image` moves the proxy's image and
+  its dashboards to a new prometheus-proxy release. The proxy runs prometheus-proxy 4.11.0, the
+  version readingbat-core 3.8.0's agent is built with. Dependabot watches the stack's images
 
 ### Changed
 - `make release-check` requires the `image-scan` job to have passed for HEAD
@@ -22,12 +30,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The app's settings change with this release: remove `AGENT_ENABLED` before `make deploy`. The
   old image runs without its agent until then, while the new one would not start with
   `AGENT_ENABLED` still set. Production leaves `PROMETHEUS_PROXY` unset for now, so the agent stays
-  off and the proxy's `agent_metrics` path goes unanswered until `PROMETHEUS_PROXY=metrics.readingbat.com`
-  turns it on. Once on, the agent reads the server's metrics in-process for `agent_metrics`, so the
-  image no longer exposes port 8083 and `docker-compose.yml` no longer maps it. The agent's own
-  metrics, which that path used to carry, move to `readingbat_agent_metrics`, which needs a
-  Prometheus job of its own: `machines/prometheus/readingbat-agent-job.yml`, to add to the metrics
-  machine's `/etc/prometheus/prometheus.yml` once the agent runs
+  off and the proxy's `agent_metrics` path goes unanswered until the app is pointed at the Railway
+  proxy (`docs/monitoring.md`, step 4). Once on, the agent reads the server's metrics in-process for
+  `agent_metrics`, so the image no longer exposes port 8083 and `docker-compose.yml` no longer maps
+  it. The agent's own metrics, which that path used to carry, move to `readingbat_agent_metrics`,
+  which needs a Prometheus job of its own: the Railway stack's Prometheus has it, and
+  `machines/prometheus/readingbat-agent-job.yml` is the same job for the metrics machine's
+  Prometheus
 - Bumped `readingbat-core` to 3.8.0, by way of 3.6.2 and 3.7.0. 3.6.2, a drop-in dependency
   release, no longer reads the `RESEND_API_KEY` and `RESEND_SENDER_EMAIL` settings, which nothing
   used, so a deployment that still sets them can drop them. 3.8.0 waits at most 5 seconds for the

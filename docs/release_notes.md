@@ -47,10 +47,10 @@ in the app (`Settings`, the `pambrose-readingbat` component, `Environment Variab
 `make deploy`.
 
 The Prometheus agent is off for now: it starts only when `PROMETHEUS_PROXY` names the proxy. To
-turn it on, set `PROMETHEUS_PROXY=metrics.readingbat.com` and run `make deploy`. Then add
-`machines/prometheus/readingbat-agent-job.yml`, the job for the agent's own metrics at
-`readingbat_agent_metrics`, under `scrape_configs` in the metrics machine's
-`/etc/prometheus/prometheus.yml`, and reload Prometheus with `killall -HUP prometheus`.
+turn it on, point it at the Railway monitoring stack as [`docs/monitoring.md`](monitoring.md)
+describes (step 4): `PROMETHEUS_PROXY`, `PROMETHEUS_AGENT_TOKEN` and `PROMETHEUS_PROXY_CERT` in
+the app, then `make deploy`. That stack's Prometheus already scrapes the agent's own metrics at
+`readingbat_agent_metrics`.
 
 Saving a setting starts a deployment of its own, but that deployment reuses the image the app
 already has instead of pulling `:latest`. So it runs the old image with the new setting, and
