@@ -1,5 +1,8 @@
 Edit /etc/prometheus/prometheus.yml
 
+readingbat-agent-job.yml is the scrape job for the agent's own metrics (readingbat-core 3.7.0 on);
+add it under scrape_configs once the agent runs (PROMETHEUS_PROXY set in the app).
+
 Restart with: killall -HUP prometheus
 Restart with: systemctl restart prometheus
 
