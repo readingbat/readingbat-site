@@ -3,7 +3,7 @@
 # network. On one origin, Grafana's login works in the screens page's frame in every browser. On two *.up.railway.app
 # domains, which are separate sites (up.railway.app is on the public suffix list), Safari drops Grafana's session
 # cookie in the frame. Railway's edge terminates TLS in front of it.
-FROM caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
+FROM caddy:2.11.9@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
 
 COPY Caddyfile /etc/caddy/Caddyfile
 
