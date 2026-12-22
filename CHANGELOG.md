@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.7.0] — 2026-12-21
+
+**Upgrade step required.** After pushing the image, change the Digital Ocean app's settings, then run
+`make deploy`. Set `PROMETHEUS_PROXY`, `PROMETHEUS_AGENT_TOKEN`, and `PROMETHEUS_PROXY_CERT`, which
+connect the server to the proxy on Railway (`docs/monitoring.md`, step 4), and remove
+`AGENT_ENABLED`, there and from `secrets/docker_env_vars` (for `run.sh` and `docker-compose.yml`):
+readingbat-core 3.7.0 and later stop at startup while it is `true`. The deployment that saving the
+settings starts reuses the 3.6.1 image, which runs without its agent until `make deploy` pulls 3.7.0
+(`docs/release_notes.md`).
+
 ### Added
 - `security.yml`, a GitHub Actions workflow that builds the image and scans it with Trivy on pull
   requests, pushes to `master`, and weekly. It fails on a fixable HIGH or CRITICAL vulnerability,
@@ -14,11 +24,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `monitoring/`, the monitoring stack on Railway that replaces the metrics machine: a prometheus-proxy
   that the server's embedded agent dials over TLS with a token, Prometheus, Grafana with a ReadingBat
   dashboard and Slack alerts, and a Caddy front end that puts Grafana and the proxy's dashboard on
-  one domain. `docs/monitoring.md` covers the setup and the cutover, which needs readingbat-core 3.7.0.
-  `make proxy-cert` writes the proxy's certificate and token, `make monitoring-up` and
+  one domain. `docs/monitoring.md` covers the setup and the cutover, which needs readingbat-core 3.7.0
+  or later. `make proxy-cert` writes the proxy's certificate and token, `make monitoring-up` and
   `make monitoring-down` run the stack locally, and `make proxy-image` moves the proxy's image and
   its dashboards to a new prometheus-proxy release. The proxy runs prometheus-proxy 4.11.0, the
-  version readingbat-core 3.8.0's agent is built with. Dependabot watches the stack's images
+  version readingbat-core 3.8.0's agent is built with, beside Prometheus 3.17.0, Grafana 13.4.0, and
+  Caddy 2.11.9. Dependabot watches the stack's images, and Railway builds each service from
+  `master` once CI passes on a commit that touches its folder
 
 ### Changed
 - `make release-check` requires the `image-scan` job to have passed for HEAD
@@ -27,11 +39,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The Prometheus agent's settings move to `prometheus-proxy.agent` in `application.conf`.**
   readingbat-core 3.7.0 embeds the agent with prometheus-proxy's Ktor plugin, which starts it only
   when `PROMETHEUS_PROXY` names the proxy, and stops at startup while `AGENT_ENABLED` is `true`.
-  The app's settings change with this release: remove `AGENT_ENABLED` before `make deploy`. The
-  old image runs without its agent until then, while the new one would not start with
-  `AGENT_ENABLED` still set. Production leaves `PROMETHEUS_PROXY` unset for now, so the agent stays
-  off and the proxy's `agent_metrics` path goes unanswered until the app is pointed at the Railway
-  proxy (`docs/monitoring.md`, step 4). Once on, the agent reads the server's metrics in-process for
+  The app's settings change with this release: point `PROMETHEUS_PROXY` at the Railway proxy, with
+  its token and certificate (`docs/monitoring.md`, step 4), and remove `AGENT_ENABLED` before
+  `make deploy`. The old image runs without its agent until then, while the new one would not start
+  with `AGENT_ENABLED` still `true`. The agent reads the server's metrics in-process for
   `agent_metrics`, so the image no longer exposes port 8083 and `docker-compose.yml` no longer maps
   it. The agent's own metrics, which that path used to carry, move to `readingbat_agent_metrics`,
   which needs a Prometheus job of its own: the Railway stack's Prometheus has it, and
@@ -50,6 +61,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bumped Kotlin to 2.5.0, Ktor to 3.6.3, Kotest to 6.3.0, kotlinter to 6.0.0, and detekt to
   2.0.0-alpha.8
 - Upgraded the Gradle wrapper to 9.9.4
+- Moved CI to `actions/setup-java` 6.3.0 and `gradle/actions/setup-gradle` 6.5.0
+- Bumped the pinned image tags in `docker-compose.yml` and `machines/content/run.sh` to 3.7.0
 
 ### Security
 - Moved the base image to the `25-jdk-alpine` digest that carries Temurin 25.0.5.1, OpenSSL 3.5.9-r1,
@@ -475,7 +488,8 @@ entries) predate the current tagging convention and were never tagged in git, so
 diff to link to. The entries below skip those versions and compare against the nearest
 tag that exists.
 
-[Unreleased]: https://github.com/readingbat/readingbat-site/compare/3.6.1...HEAD
+[Unreleased]: https://github.com/readingbat/readingbat-site/compare/3.7.0...HEAD
+[3.7.0]: https://github.com/readingbat/readingbat-site/compare/3.6.1...3.7.0
 [3.6.1]: https://github.com/readingbat/readingbat-site/compare/3.6.0...3.6.1
 [3.6.0]: https://github.com/readingbat/readingbat-site/compare/3.5.1...3.6.0
 [3.5.1]: https://github.com/readingbat/readingbat-site/compare/3.5.0...3.5.1

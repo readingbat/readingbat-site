@@ -6,6 +6,46 @@ release to Digital Ocean), see [`docs/release_notes.md`](docs/release_notes.md).
 
 ---
 
+## v3.7.0 — 2026-12-21
+
+A monitoring and security release. `readingbat-core` 3.8.0 embeds the
+Prometheus agent in the server, and `monitoring/` adds the Railway stack
+that replaces the metrics machine and that the agent connects to.
+
+**Upgrade step required.** Push the image, change the Digital Ocean app's
+settings, then run `make deploy`. Set `PROMETHEUS_PROXY`,
+`PROMETHEUS_AGENT_TOKEN` and `PROMETHEUS_PROXY_CERT`, which connect the agent
+to the proxy on Railway (step 4 of `docs/monitoring.md`), and remove
+`AGENT_ENABLED`, there and from `secrets/docker_env_vars`: readingbat-core
+3.7.0 and later stop at startup while it is `true`. The deployment that
+saving the settings starts reuses the 3.6.1 image, which runs fine with them;
+`make deploy` pulls 3.7.0 (`docs/release_notes.md`). The metrics machine's
+`agent_metrics` target shows as down from then on, since the agent no longer
+connects there.
+
+- Bumped `readingbat-core` to 3.8.0, by way of 3.6.2 and 3.7.0. The agent's
+  settings move to `prometheus-proxy.agent` in `application.conf`, its admin
+  server listens on 127.0.0.1 only, and the image no longer exposes 8083 or
+  8093. 3.6.2 stops reading `RESEND_API_KEY` and `RESEND_SENDER_EMAIL`, which
+  a deployment can drop.
+- The Kotlin scripting runtime moves from 2.4.10 to 2.5.0, whose engine frees
+  each script state again, so the heap stays flat; the Kotlin challenges
+  evaluate somewhat slower.
+- `monitoring/`: prometheus-proxy 4.11.0, Prometheus 3.17.0, Grafana 13.4.0
+  with a ReadingBat dashboard and Slack alerts, and a Caddy front end, set up
+  as `docs/monitoring.md` describes. Railway deploys each service from
+  `master` once CI passes on a commit that touches its folder, and
+  `make monitoring-up` runs the stack locally.
+- Security: prometheus-proxy 4.11.0's Netty fixes two high-rated CVEs, and
+  the Dockerfile's `apk upgrade` takes Alpine's patched OpenSSL 3.5.10 and
+  busybox 1.37.0-r35 ahead of a Temurin rebuild. `security.yml` scans the
+  built image with Trivy on every pull request, on `master`, and weekly, and
+  `make release-check` requires that scan to pass.
+- Bumped Kotlin to 2.5.0, Ktor to 3.6.3, Kotest to 6.3.0, kotlinter to 6.0.0,
+  detekt to 2.0.0-alpha.8, and the Gradle wrapper to 9.9.4.
+- Bumped the pinned image tags in `docker-compose.yml` and
+  `machines/content/run.sh` to 3.7.0.
+
 ## v3.6.1 — 2026-11-03
 
 A `readingbat-core` update to the Sessions admin page, and deploy tooling. A

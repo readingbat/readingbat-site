@@ -41,16 +41,14 @@ rolled back to the deployment that was running.
 ### A release that changes the app's settings
 
 Some releases need a setting changed along with the image, such as 3.6.0's `DBMS_URL`
-(see `RELEASE_NOTES.md`), or the first on readingbat-core 3.7.0 or later, which refuses to start
-while `AGENT_ENABLED=true` is set, so that variable has to go. Push the image, change the setting
-in the app (`Settings`, the `pambrose-readingbat` component, `Environment Variables`), then run
-`make deploy`.
+(see `RELEASE_NOTES.md`), or 3.7.0's `AGENT_ENABLED=true`, which has to go: its readingbat-core
+refuses to start while it is set. Push the image, change the setting in the app (`Settings`, the
+`pambrose-readingbat` component, `Environment Variables`), then run `make deploy`.
 
-The Prometheus agent is off for now: it starts only when `PROMETHEUS_PROXY` names the proxy. To
-turn it on, point it at the Railway monitoring stack as [`docs/monitoring.md`](monitoring.md)
-describes (step 4): `PROMETHEUS_PROXY`, `PROMETHEUS_AGENT_TOKEN` and `PROMETHEUS_PROXY_CERT` in
-the app, then `make deploy`. That stack's Prometheus already scrapes the agent's own metrics at
-`readingbat_agent_metrics`.
+3.7.0 also needs the settings that connect the Prometheus agent to the Railway monitoring stack:
+`PROMETHEUS_PROXY`, `PROMETHEUS_AGENT_TOKEN` and `PROMETHEUS_PROXY_CERT`, as step 4 of
+[`docs/monitoring.md`](monitoring.md) describes. The agent starts only when `PROMETHEUS_PROXY` names
+the proxy, so removing it turns the agent off again.
 
 Saving a setting starts a deployment of its own, but that deployment reuses the image the app
 already has instead of pulling `:latest`. So it runs the old image with the new setting, and

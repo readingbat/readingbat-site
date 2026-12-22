@@ -111,8 +111,13 @@ The `readingbat` project has four services. **Their names matter**: `prometheus-
 | Public networking | TCP Proxy to port `50051` | none | none | `readingbat-screens.up.railway.app`, to port `8080` |
 
 Railway finds the `Dockerfile` in the root directory by itself, and the watch paths keep a commit elsewhere in the
-repository from redeploying the stack. Each service builds from `readingbat/readingbat-site`'s `master`. Before
-`monitoring/` was on `master`, each was deployed from a checkout's folder instead:
+repository from redeploying the stack. Each service builds from `readingbat/readingbat-site`'s `master`, with **Wait
+for CI** on in its source settings, so a merge that touches a service's folder deploys it once the commit's checks
+pass. That needs Railway's GitHub app installed on the `readingbat` organization, with access to the repository. The
+services were connected before the app was, and Railway gave three of them no push trigger: they deployed only by hand
+until one was added. So when a merge into `master` doesn't deploy the service whose folder it changed, check that
+service's push trigger first; connecting its source again recreates it. Before `monitoring/` was on `master`, each was
+deployed from a checkout's folder instead:
 
 ```bash
 railway up monitoring/proxy --path-as-root --project <project id> --environment production --service prometheus-proxy
@@ -168,6 +173,7 @@ Then retire the metrics machine.
 
 | What | How |
 |---|---|
+| A service's image or configuration | Change its folder under `monitoring/` and merge it. Railway deploys the service once CI passes on `master`, so set any variable the change newly needs on the service first |
 | A dashboard | Change it in Grafana, export its JSON over the file in `monitoring/grafana/dashboards/`, and commit it. Grafana does not keep changes made to a provisioned dashboard |
 | An alert or its threshold | Edit `monitoring/grafana/provisioning/alerting/rules.yaml` and commit it |
 | The dashboard's password | Set the proxy's `DASHBOARD_PASSWORD`. The proxy restarts with it, and asks everyone to sign in again |
