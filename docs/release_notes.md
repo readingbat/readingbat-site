@@ -32,29 +32,57 @@ make deploy
 ```
 
 It checks that `:latest` on Docker Hub is this checkout's version (`make docker-verify`), then
-runs `doctl apps create-deployment --force-rebuild --wait` on the `readingbat` app, which pulls
-`:latest` again and waits for the deployment to go live. It needs
-[`doctl`](https://docs.digitalocean.com/reference/doctl/), installed and authenticated
-(`doctl auth init`). If the deployment fails, so does `make deploy`. By then Digital Ocean has
-rolled back to the deployment that was running.
+runs `railway redeploy --from-source` on the server's Railway service, which pulls `:latest`
+again. It waits up to 10 minutes for that deployment to go live, and checks that the image it
+runs is this version's. It needs the [`railway` CLI](https://docs.railway.com/cli), logged in
+(`railway login`), and `jq`.
 
-### A release that changes the app's settings
+Railway sends visitors to the new deployment only once `/ping` answers. If the deployment fails,
+so does `make deploy`, and the one that was running keeps serving. To go back to an earlier
+release that did go live, choose **Rollback** on its deployment in Railway.
+
+### Where it runs
+
+The Railway project `readingbat` has two services:
+
+| Service | What it is |
+|---|---|
+| `readingbat` | The server: `pambrose/readingbat:latest`, one replica in `us-west2` with 1 vCPU and 2 GB. Its health check is `/ping`, with 300 seconds to pass, and it restarts always, which the image's exit on an OOM needs |
+| `Postgres` | PostgreSQL 18 with a volume, backed up daily and weekly. It has no public address |
+
+- **The database.** `DBMS_URL` reaches Postgres over the project's private network:
+  `jdbc:postgresql://${{Postgres.RAILWAY_PRIVATE_DOMAIN}}:5432/readingbat?sslmode=require`. The
+  server signs in with a role of its own, not as `postgres`.
+- **The port.** `PORT` is `8080`, the port each of the service's domains sends to.
+- **Visitors' addresses.** `XFORWARDED_ENABLED` stays `true`. The server limits each visitor to
+  10 requests a second, and without it would count everyone who arrives through Railway's edge
+  as one visitor.
+- **The domains.** `www.readingbat.com` and `readingbat.com` are CNAMEs to the names Railway gives
+  for them, in Cloudflare, set to **DNS only**. Railway issues and renews their certificates, and
+  needs the `_railway-verify` TXT records left in place.
+- **The metrics.** Prometheus and Grafana are in a project of their own, `readingbat-prometheus`
+  ([`docs/monitoring.md`](monitoring.md)).
+
+### A release that changes the server's settings
 
 Some releases need a setting changed along with the image, such as 3.6.0's `DBMS_URL`
 (see `RELEASE_NOTES.md`), or 3.7.0's `AGENT_ENABLED=true`, which has to go: its readingbat-core
-refuses to start while it is set. Push the image, change the setting in the app (`Settings`, the
-`pambrose-readingbat` component, `Environment Variables`), then run `make deploy`.
+refuses to start while it is set. The new setting and the new image have to go live in one
+deployment, since either may not start without the other. Push the image, set the variable
+without deploying it, then run `make deploy`, which deploys both:
 
-3.7.0 also needs the settings that connect the Prometheus agent to the Railway monitoring stack:
-`PROMETHEUS_PROXY`, `PROMETHEUS_AGENT_TOKEN` and `PROMETHEUS_PROXY_CERT`, as step 4 of
-[`docs/monitoring.md`](monitoring.md) describes. The agent starts only when `PROMETHEUS_PROXY` names
-the proxy, so removing it turns the agent off again.
+```bash
+railway variable set KEY --stdin --skip-deploys \
+  --project <project id> --environment production --service readingbat
+make deploy
+```
 
-Saving a setting starts a deployment of its own, but that deployment reuses the image the app
-already has instead of pulling `:latest`. So it runs the old image with the new setting, and
-when the two don't fit, it fails and Digital Ocean rolls back to the deployment that was
-running. The site stays up on the old release. The saved setting stays as well, so until
-`make deploy` pulls the new image, every deployment that reuses the old one fails the same way.
+`--stdin` keeps the value out of the shell's history. A variable changed in Railway's dashboard is
+only staged there, and `make deploy` doesn't pick it up. Pressing **Deploy** there starts a
+deployment of its own.
+
+The Prometheus agent starts only when `PROMETHEUS_PROXY` names the proxy, so removing it turns the
+agent off. Step 4 of [`docs/monitoring.md`](monitoring.md) describes its settings.
 
 Change `secrets/docker_env_vars` at the same time: `machines/content/run.sh` and
 `docker-compose.yml` read their settings from a copy of it.

@@ -18,7 +18,7 @@ under `src/test/kotlin/com/readingbat/`.
 - [CLAUDE.md](CLAUDE.md): project-specific guidance for AI coding agents
 - [CHANGELOG](CHANGELOG.md): complete version history
 - [Release notes](RELEASE_NOTES.md): per-version highlights
-- [Deployment runbook](docs/release_notes.md): how to push a release to Digital Ocean
+- [Deployment runbook](docs/release_notes.md): how to push a release to Railway
 
 ## Source
 
