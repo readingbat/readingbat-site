@@ -72,7 +72,7 @@ groups:
 
       # What is still in use after a collection, against the most the heap can hold, for the fullest replica. The heap's
       # pools report their use after each collection; the young ones are all but empty then, so the sum is the old
-      # generation's live data. The image gives the heap 75% of the container's memory and exits on an OOM
+      # generation's live data. The image gives the heap 60% of the container's memory and exits on an OOM
       - uid: readingbat-memory
         title: ReadingBat memory pressure
         condition: C

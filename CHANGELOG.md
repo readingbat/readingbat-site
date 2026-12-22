@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- The image limits the heap to 60% of the container's memory, down from 75%. The readingbat-core
+  version after 3.8.0 evaluates every challenge in one go after an upgrade. In a 2 GB container, that
+  peaked at 1,984 MB with the old limit and 1,633 MB with the new one, and took 2 seconds longer
+
 ## [3.7.0] — 2026-12-21
 
 **Upgrade step required.** After pushing the image, change the Digital Ocean app's settings, then run

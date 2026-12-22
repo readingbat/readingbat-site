@@ -12,7 +12,7 @@ ENV AGENT_CONFIG=/app/src/main/resources/application.conf
 # Capture a heap dump if the JVM dies of an OOM: a dump taken at the moment it happens is the only
 # thing that says what was holding memory, and the flags cost nothing until then. /app/dumps is a
 # mount point -- without a volume behind it the dump dies with the container. Note a dump is roughly
-# the size of the live heap, and MaxRAMPercentage below allows 75% of the machine's RAM.
+# the size of the live heap, and MaxRAMPercentage below allows 60% of the machine's RAM.
 # ExitOnOutOfMemoryError then exits (after the dump is written) rather than leaving a JVM that has
 # lost a thread to the OOM serving traffic; the restart policy brings up a fresh one. The JVM will
 # not overwrite an existing java_pid1.hprof, so move each dump off the volume once retrieved, or the
@@ -51,6 +51,8 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
   CMD wget -qO /dev/null "http://localhost:${PORT:-8080}/ping" || exit 1
 
 # Launch java to execute the jar with defaults intended for containers.
+# The heap gets 60% of RAM because evaluating every challenge, as readingbat-core does after an upgrade, takes about
+# 450 MB outside it. At 75% that reached the limit of a 2 GB machine, where the kernel would kill the server.
 # The JMX exporter jar is vendored in jmx/, so `make versions` does not see it; check
 # https://github.com/prometheus/jmx_exporter/releases when refreshing dependencies.
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-Dkotlin.script.classpath=/app/server.jar", "-Dlogback.configurationFile=/app/src/main/resources/logback.xml", "-javaagent:/app/jmx/jmx_prometheus_javaagent-1.7.0.jar=8081:/app/jmx/config.yaml", "-jar", "/app/server.jar"]
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=60", "-Dkotlin.script.classpath=/app/server.jar", "-Dlogback.configurationFile=/app/src/main/resources/logback.xml", "-javaagent:/app/jmx/jmx_prometheus_javaagent-1.7.0.jar=8081:/app/jmx/config.yaml", "-jar", "/app/server.jar"]
