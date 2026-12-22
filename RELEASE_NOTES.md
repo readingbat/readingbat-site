@@ -2,7 +2,7 @@
 
 Per-version highlights for `readingbat-site`. For the complete change log, see
 [`CHANGELOG.md`](CHANGELOG.md). For the *deployment runbook* (how to push a
-release to Digital Ocean), see [`docs/release_notes.md`](docs/release_notes.md).
+release to Railway), see [`docs/release_notes.md`](docs/release_notes.md).
 
 ---
 

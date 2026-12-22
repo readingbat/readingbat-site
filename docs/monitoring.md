@@ -1,9 +1,9 @@
 # Prometheus and Grafana on Railway
 
-Prometheus and Grafana run on [Railway](https://railway.com), in the `readingbat` project, beside a
-[prometheus-proxy](https://github.com/pambrose/prometheus-proxy). The server, on Digital Ocean, runs the proxy's agent
-inside it. This page says how the pieces connect, how they were set up, how to change or rotate them, and what to check
-when the dashboards go blank.
+Prometheus and Grafana run on [Railway](https://railway.com), in the `readingbat-prometheus` project, beside a
+[prometheus-proxy](https://github.com/pambrose/prometheus-proxy). The server, in Railway's `readingbat` project, runs
+the proxy's agent inside it. This page says how the pieces connect, how they were set up, how to change or rotate them,
+and what to check when the dashboards go blank.
 
 The stack replaces the metrics machine, `metrics.readingbat.com` (`machines/prometheus` and `machines/grafana`), once
 the app points its agent here (step 4 below). Until then the machine keeps running as before.
@@ -12,10 +12,10 @@ the app points its agent here (step 4 below). Until then the machine keeps runni
 
 ```mermaid
 flowchart LR
-  subgraph DO[Digital Ocean]
+  subgraph SRV[Railway project readingbat]
     App[ReadingBat server] --- Agent[embedded agent]
   end
-  subgraph RW[Railway project readingbat]
+  subgraph RW[Railway project readingbat-prometheus]
     Screens[screens: Caddy]
     Proxy[prometheus-proxy]
     Prom[Prometheus]
@@ -38,9 +38,10 @@ flowchart LR
 - **Every replica answers.** The paths are consolidated: each replica's agent registers them, and the proxy asks every
   one and joins their answers. readingbat-core's series carry `agent_id`, the server process's id, which tells the
   replicas apart. The JMX exporter's carry none, so with more than one replica they collide.
-- **The link crosses the internet.** Railway's HTTPS domains cannot carry gRPC, so the agent reaches the proxy through
-  Railway's TCP proxy, which adds no encryption. The proxy has a certificate of its own (`make proxy-cert`), which the
-  agent trusts, and a token, which the agent presents. The proxy refuses to start without both.
+- **The link uses a public address.** Railway's private network doesn't cross projects, and its HTTPS domains cannot
+  carry gRPC, so the agent reaches the proxy through Railway's TCP proxy, which adds no encryption. The proxy has a
+  certificate of its own (`make proxy-cert`), which the agent trusts, and a token, which the agent presents. The proxy
+  refuses to start without both.
 - **One public address, behind two logins.** The `screens` service, Caddy, holds the stack's one domain,
   `readingbat-screens.up.railway.app`: it sends `/grafana/` to Grafana and everything else to the proxy's dashboard,
   whose screens page, `/screens`, shows the dashboard, each replica's agent and Grafana, each in a tab. Grafana and the
@@ -100,8 +101,8 @@ line, which is what Railway's variables and the app's settings take. The dashboa
 
 ### 2. The Railway project
 
-The `readingbat` project has four services. **Their names matter**: `prometheus-proxy`, `prometheus`, `grafana` and
-`screens` give the private network names the configuration uses.
+The `readingbat-prometheus` project has four services. **Their names matter**: `prometheus-proxy`, `prometheus`,
+`grafana` and `screens` give the private network names the configuration uses.
 
 | Setting | `prometheus-proxy` | `prometheus` | `grafana` | `screens` |
 |---|---|---|---|---|
@@ -147,7 +148,7 @@ Sign-up and anonymous access are turned off in the image.
 ### 4. Point the app at the proxy
 
 This needs readingbat-core 3.7.0 or later in the image: earlier agents read other settings and speak to the old proxy.
-In the Digital Ocean app (`Settings`, the `pambrose-readingbat` component, `Environment Variables`):
+On the `readingbat` service of the `readingbat` project, under `Variables`:
 
 | Variable | Value |
 |---|---|
@@ -155,8 +156,9 @@ In the Digital Ocean app (`Settings`, the `pambrose-readingbat` component, `Envi
 | `PROMETHEUS_AGENT_TOKEN` | The same token as the proxy's `AGENT_TOKEN` |
 | `PROMETHEUS_PROXY_CERT` | The same one line as the proxy's `CERT_CHAIN_PEM` |
 
-Saving them starts a deployment of the image the app already has; `make deploy` does the same and pulls `:latest`
-again. Mark the token and the certificate as encrypted.
+Railway holds them as staged changes until you press **Deploy**. When they go with a new image, set them as
+[the runbook](release_notes.md#a-release-that-changes-the-servers-settings) describes instead, so that both go live in
+one deployment.
 
 ### 5. Check it
 

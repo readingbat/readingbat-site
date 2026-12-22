@@ -32,19 +32,27 @@ CORE_VERSION := $(shell sed -n 's/^readingbat = "\(.*\)"/\1/p' gradle/libs.versi
 CORE_REPO_URL := https://github.com/readingbat/readingbat-core
 MAVEN_CENTRAL_URL := https://repo1.maven.org/maven2/com/readingbat
 LOCAL_MAVEN_REPO ?= $(HOME)/.m2/repository
-# The Digital Ocean App Platform app that runs $(IMAGE_NAME):latest. deploy and logs look it up by name with doctl, which
-# must be installed and authenticated (doctl auth init).
-DO_APP_NAME := readingbat
+# The Railway project, and the service in it, that run $(IMAGE_NAME):latest. deploy and logs look the project up by name
+# with the railway CLI, which must be installed and logged in (railway login), and read its JSON with jq.
+RAILWAY_PROJECT := readingbat
+RAILWAY_SERVICE := readingbat
+RAILWAY_ENVIRONMENT := production
+# How often deploy looks at the deployment it started, and how many times: 10 minutes in all. The server is ready about 2
+# minutes after it starts, and Railway gives its health check 5.
+DEPLOY_POLL_SECS := 5
+DEPLOY_TRIES := 120
 # The monitoring stack Railway runs (monitoring/, docs/monitoring.md). make proxy-cert writes the proxy's certificate,
 # its key and the agents' token here, which is gitignored; monitoring-up runs the stack locally with them.
 PROXY_SECRETS_DIR := secrets/prometheus-proxy
 MONITORING_COMPOSE := docker compose -f monitoring/docker-compose.yml
 PROXY_IMAGE := pambrose/prometheus-proxy
 PROXY_DASHBOARDS := monitoring/grafana/dashboards
-# Shell for the start of a recipe line: sets $$id to the app's ID, or fails.
-DO_APP_ID = id=$$(doctl apps list --format ID,Spec.Name --no-header | awk '$$2 == "$(DO_APP_NAME)" { print $$1 }'); \
-	[ -n "$$id" ] || { echo "ERROR: found no Digital Ocean app named $(DO_APP_NAME); is doctl installed and" \
-		"authenticated (doctl auth init)?" >&2; exit 1; }
+# Shell for the start of a recipe line: sets $$target to the options that name the service, or fails. A project's ID is
+# hex digits and dashes, so no project, or two of one name, is an error too.
+RAILWAY_TARGET = id=$$(railway list --json | jq -r '.[] | select(.name == "$(RAILWAY_PROJECT)") | .id'); \
+	case "$$id" in ''|*[!0-9a-f-]*) echo "ERROR: found no single Railway project named $(RAILWAY_PROJECT); is railway" \
+		"installed and logged in (railway login), and jq installed?" >&2; exit 1;; esac; \
+	target="--project $$id --environment $(RAILWAY_ENVIRONMENT) --service $(RAILWAY_SERVICE)"
 
 default: help
 
@@ -232,32 +240,53 @@ release: ## Gate, test, then push and verify the VERSION image on Docker Hub (as
 	@prev=$$(git describe --tags --abbrev=0 --exclude=$(VERSION) 2>/dev/null); \
 	echo; \
 	echo "Pushed $(IMAGE_NAME):$(VERSION) and :latest. Next:"; \
-	echo "  1. Deploy it on Digital Ocean: make deploy. If the release changes a setting, save it in the app first"; \
+	echo "  1. Deploy it on Railway: make deploy. If the release changes a setting, set it on the service first"; \
 	echo "     (docs/release_notes.md)"; \
 	echo "  2. Create the GitHub release if it doesn't exist yet: tag $(VERSION), title v$(VERSION), and a summary"; \
 	echo "     ending with **Full Changelog**: $(REPO_URL)/compare/$$prev...$(VERSION)"; \
 	echo "     gh release create $(VERSION) --target $(HEAD_SHA) --title v$(VERSION) --notes-file <notes>"
 	@command -v say >/dev/null && say "finished app release" || true
 
-# A deployment started by saving a setting in the app reuses the image the app already has; --force-rebuild pulls
-# :latest again. docker-verify runs first, so what it pulls is this checkout's VERSION. --wait makes a failed
-# deployment fail the target; Digital Ocean has rolled back to the one that was running by then.
-deploy: docker-verify ## Deploy VERSION (:latest) to the Digital Ocean app, pulling the image again (doctl)
-	@$(DO_APP_ID); \
-	echo "Deploying $(IMAGE_NAME):latest ($(VERSION)) to the $(DO_APP_NAME) app"; \
-	doctl apps create-deployment "$$id" --force-rebuild --wait
+# --from-source pulls :latest again; a plain redeploy reuses the image the service already has. docker-verify runs first,
+# so what it pulls is this checkout's VERSION, and the digest Railway records says whether it did. The CLI returns as soon
+# as Railway accepts the request, without naming the deployment, so this waits for one newer than the last to finish. A
+# deployment goes live only once its health check passes; until then, and if it fails, the one before it keeps serving.
+deploy: docker-verify ## Deploy VERSION (:latest) to the Railway service, pulling the image again (railway, jq)
+	@$(RAILWAY_TARGET); \
+	latest() { railway deployment list --json --limit 1 $$target \
+		| jq -r '.[0] // empty | "\(.id) \(.status) \(.meta.imageDigest)"'; }; \
+	want=$$(docker buildx imagetools inspect $(IMAGE_NAME):$(VERSION) | awk '/^Digest:/ { print $$2; exit }'); \
+	set -- $$(latest); before=$$1; \
+	[ -n "$$before" ] && [ -n "$$want" ] \
+		|| { echo "ERROR: could not read the service's last deployment, or the image's digest" >&2; exit 1; }; \
+	echo "Deploying $(IMAGE_NAME):latest ($(VERSION)) to $(RAILWAY_PROJECT)/$(RAILWAY_SERVICE) on Railway"; \
+	railway redeploy --from-source --yes $$target || exit 1; \
+	tries=0; seen=; \
+	while [ $$tries -lt $(DEPLOY_TRIES) ]; do \
+		sleep $(DEPLOY_POLL_SECS); tries=$$((tries + 1)); \
+		set -- $$(latest); \
+		[ -n "$$1" ] && [ "$$1" != "$$before" ] || continue; \
+		[ "$$2" = "$$seen" ] || { echo "  $$1: $$2"; seen=$$2; }; \
+		case "$$2" in \
+			SUCCESS) [ "$$3" = "$$want" ] && { echo "$(VERSION) is live"; exit 0; }; \
+				echo "ERROR: the deployment is live, but runs $$3, not $(VERSION)'s $$want" >&2; exit 1;; \
+			FAILED|CRASHED|REMOVED|REMOVING|SKIPPED|NEEDS_APPROVAL) \
+				echo "ERROR: the deployment is $$2; its log: railway logs $$target $$1" >&2; exit 1;; \
+		esac; \
+	done; \
+	echo "ERROR: the deployment has not finished; check it in Railway" >&2; exit 1
 	@command -v say >/dev/null && say "finished app deployment" || true
 
-logs: ## Follow the Digital Ocean app's runtime log (doctl; Ctrl-C to stop)
-	@$(DO_APP_ID); \
-	doctl apps logs "$$id" --follow --type run
+logs: ## Follow the Railway service's runtime log (railway, jq; Ctrl-C to stop)
+	@$(RAILWAY_TARGET); \
+	railway logs $$target
 
 # The certificate is issued to prometheus-proxy for 10 years. The agent checks that name (PROMETHEUS_PROXY_AUTHORITY's
 # default) rather than the host it dials, so the certificate doesn't depend on Railway's TCP proxy address.
 proxy-cert: ## Write the prometheus-proxy's TLS certificate, key and agent token to secrets/prometheus-proxy (never replaces them)
 	@if [ -e $(PROXY_SECRETS_DIR)/proxy.key ]; then \
 		echo "ERROR: $(PROXY_SECRETS_DIR) already has a key. Move the directory away to make new ones, and give the" \
-			"proxy and the app the new values" >&2; exit 1; \
+			"proxy and the server the new values" >&2; exit 1; \
 	fi
 	@mkdir -p $(PROXY_SECRETS_DIR) && chmod 700 $(PROXY_SECRETS_DIR)
 	@(umask 077; openssl req -x509 -newkey rsa:3072 -nodes -days 3650 -subj "/CN=prometheus-proxy" \
@@ -265,10 +294,10 @@ proxy-cert: ## Write the prometheus-proxy's TLS certificate, key and agent token
 		-keyout $(PROXY_SECRETS_DIR)/proxy.key -out $(PROXY_SECRETS_DIR)/proxy.crt 2>/dev/null \
 		&& openssl rand -hex 32 > $(PROXY_SECRETS_DIR)/agent-token) || exit 1
 	@echo "Wrote $(PROXY_SECRETS_DIR)/proxy.crt, proxy.key and agent-token."
-	@echo "Railway's variables and the Digital Ocean app's take one line, so give the certificate and key as base64:"
-	@printf '%s\n' "  base64 < $(PROXY_SECRETS_DIR)/proxy.crt | tr -d '\n'   Railway CERT_CHAIN_PEM, the app's PROMETHEUS_PROXY_CERT"
-	@printf '%s\n' "  base64 < $(PROXY_SECRETS_DIR)/proxy.key | tr -d '\n'   Railway PRIVATE_KEY_PEM"
-	@echo "  cat $(PROXY_SECRETS_DIR)/agent-token                  Railway AGENT_TOKEN, the app's PROMETHEUS_AGENT_TOKEN"
+	@echo "Railway's variables take one line, so give the certificate and key as base64:"
+	@printf '%s\n' "  base64 < $(PROXY_SECRETS_DIR)/proxy.crt | tr -d '\n'   the proxy's CERT_CHAIN_PEM, the server's PROMETHEUS_PROXY_CERT"
+	@printf '%s\n' "  base64 < $(PROXY_SECRETS_DIR)/proxy.key | tr -d '\n'   the proxy's PRIVATE_KEY_PEM"
+	@echo "  cat $(PROXY_SECRETS_DIR)/agent-token                  the proxy's AGENT_TOKEN, the server's PROMETHEUS_AGENT_TOKEN"
 
 monitoring-up: ## Run the monitoring stack locally: the proxy's dashboard and /screens on :8094 (DASHBOARD_PASSWORD), Grafana on :3300, Prometheus on :9090, the agent port on :50051
 	@[ -e $(PROXY_SECRETS_DIR)/proxy.key ] || { echo "ERROR: run make proxy-cert first" >&2; exit 1; }
