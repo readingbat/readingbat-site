@@ -63,6 +63,38 @@ The Railway project `readingbat` has two services:
 - **The metrics.** Prometheus and Grafana are in a project of their own, `readingbat-prometheus`
   ([`docs/monitoring.md`](monitoring.md)).
 
+### A release that adds a database migration
+
+Nothing applies readingbat-core's migrations to production by itself. The server doesn't, and
+readingbat-core's `make dbmigrate` is for a development database. When a release moves to a core version whose
+`readingbat-core/src/main/resources/db/migration/` has new files, apply each of them, in order, before
+`make deploy`. The running server ignores a new table, but read a migration that changes or drops
+something first: the server that is running still has to work after it.
+
+From a readingbat-core checkout at the new version's tag, open a `psql` shell on the database. Postgres
+has no public address, so the CLI tunnels to it over SSH (it needs `psql` installed):
+
+```bash
+railway connect Postgres --project <project id> --environment production
+```
+
+Then, for example for `V006`, which adds the table that evaluated content is stored in:
+
+```
+\connect readingbat
+SELECT DISTINCT usename FROM pg_stat_activity WHERE datname = 'readingbat' AND pid <> pg_backend_pid();
+SET ROLE <the role that the query shows>;
+\i readingbat-core/src/main/resources/db/migration/V006__create_content_snapshots.sql
+\dt content_snapshots
+```
+
+The query shows the role that the running server is signed in with. `SET ROLE` makes it the new table's
+owner. The shell signs in as `postgres`, and a table that `postgres` owns is one the server can't read.
+The last command should list the table with the server's role as its owner.
+
+Without `V006`'s table the server still starts, but it logs `Unable to read the stored content` and builds
+all of its content at every start.
+
 ### A release that changes the server's settings
 
 Some releases need a setting changed along with the image, such as 3.6.0's `DBMS_URL`
