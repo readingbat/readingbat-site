@@ -23,8 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ContentTests` fails when a content repo can't be read. readingbat-core logs the error and carries on
   with no challenges, so the tests passed without checking any, as they did in CI, which had no GitHub
   token. Each repo's challenges now have a minimum count, and `ci.yml` passes the job's own token to
-  the build as `GITHUB_OAUTH`. Running the tests locally needs a token there too. The CI job stops after
-  30 minutes, since a token with no GitHub API calls left makes the build wait for more
+  the build as `GITHUB_OAUTH`. Running the tests locally needs a token there too, and `make tests` and
+  `make release` use `gh`'s when it isn't set. The CI job stops after 30 minutes, since a token with no
+  GitHub API calls left makes the build wait for more
 - `ContentTests` no longer runs under `testApplication`'s 60-second limit, which is too short to check
   every challenge. Its own limit is 10 minutes
 

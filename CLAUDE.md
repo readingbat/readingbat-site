@@ -43,10 +43,10 @@ Keep new verification tasks wired into `check` — CI runs a single `./gradlew b
 anything attached to `check` is picked up without a workflow edit.
 
 `ContentTests` checks every challenge in the content repos, which it loads from GitHub with the token in
-`GITHUB_OAUTH`: the job's own in CI, and `$(gh auth token)` will do locally. Without one it fails, by design.
-readingbat-core logs a repo it can't read and carries on without it, so the test requires a minimum number of
-challenges from each repo. If a repo shrinks on purpose, lower its minimum. Gradle doesn't rerun the test when only
-a content repo has changed; `make tests` always does.
+`GITHUB_OAUTH`: the job's own in CI, and `$(gh auth token)` locally, which `make tests` (so `make release` too) uses
+when `GITHUB_OAUTH` isn't set. Without one it fails, by design. readingbat-core logs a repo it can't read and carries
+on without it, so the test requires a minimum number of challenges from each repo. If a repo shrinks on purpose, lower
+its minimum. Gradle doesn't rerun the test when only a content repo has changed; `make tests` always does.
 
 The workflows pin every action to a commit SHA with a trailing `# vX.Y.Z` comment, which Dependabot
 bumps. Keep the jobs named `build` (`ci.yml`) and `image-scan` (`security.yml`): `make release-check`
