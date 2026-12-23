@@ -51,9 +51,13 @@ metrics — see the [`Dockerfile`](Dockerfile) for the full list.
 ## Test
 
 ```bash
+export GITHUB_OAUTH=$(gh auth token)
 ./gradlew check              # full verification (tests + lint)
 ./gradlew test               # tests only
 ```
+
+The tests load every challenge from the content repos on GitHub, so they need a token in `GITHUB_OAUTH`.
+Any token that can read public repos will do. `make tests` and `make release` run them too.
 
 Tests use [Kotest](https://kotest.io) `StringSpec`. Test sources live under
 `src/test/kotlin/com/readingbat/`.

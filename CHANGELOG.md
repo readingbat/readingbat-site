@@ -19,6 +19,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   version after 3.8.0 evaluates every challenge in one go after an upgrade. In a 2 GB container, that
   peaked at 1,984 MB with the old limit and 1,633 MB with the new one, and took 2 seconds longer
 
+### Fixed
+- `ContentTests` fails when a content repo can't be read. readingbat-core logs the error and carries on
+  with no challenges, so the tests passed without checking any, as they did in CI, which had no GitHub
+  token. Each repo's challenges now have a minimum count, and `ci.yml` passes the job's own token to
+  the build as `GITHUB_OAUTH`. Running the tests locally needs a token there too. The CI job stops after
+  30 minutes, since a token with no GitHub API calls left makes the build wait for more
+- `ContentTests` no longer runs under `testApplication`'s 60-second limit, which is too short to check
+  every challenge. Its own limit is 10 minutes
+
 ## [3.7.0] — 2026-12-21
 
 **Upgrade step required.** After pushing the image, change the Digital Ocean app's settings, then run
