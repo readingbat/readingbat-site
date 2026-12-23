@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `make deploy` deploys to Railway with `railway redeploy --from-source`, in place of `doctl`. It waits
   for the deployment to go live, and fails if it doesn't or if the image it runs isn't `VERSION`'s.
   `make logs` follows the Railway service's log. Both need the `railway` CLI, logged in, and `jq`
+- The image limits the heap to 60% of the container's memory, down from 75%. The readingbat-core
+  version after 3.8.0 evaluates every challenge in one go after an upgrade. In a 2 GB container, that
+  peaked at 1,984 MB with the old limit and 1,633 MB with the new one, and took 2 seconds longer
 
 ## [3.7.0] — 2026-12-21
 

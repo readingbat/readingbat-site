@@ -144,7 +144,7 @@ docker run --rm -v readingbat-site_readingbat0-dumps:/dumps -v "$PWD":/out \
   alpine mv /dumps/java_pid1.hprof /out/
 ```
 
-Two things to know. A dump is roughly the size of the live heap, and `MaxRAMPercentage=75`
+Two things to know. A dump is roughly the size of the live heap, and `MaxRAMPercentage=60`
 allows that to be most of the machine's RAM — keep an eye on disk. And a dump is a copy of
 live memory: it contains session secrets, database credentials and user data, so treat the
 file itself as a secret. Setting `JAVA_TOOL_OPTIONS` in `docker_env_vars` overrides the image
