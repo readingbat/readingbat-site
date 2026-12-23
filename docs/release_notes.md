@@ -65,14 +65,19 @@ The Railway project `readingbat` has two services:
 
 ### A release that adds a database migration
 
-Nothing applies readingbat-core's migrations to production by itself. The server doesn't, and
-readingbat-core's `make dbmigrate` is for a development database. When a release moves to a core version whose
-`readingbat-core/src/main/resources/db/migration/` has new files, apply each of them, in order, before
-`make deploy`. The running server ignores a new table, but read a migration that changes or drops
+The server doesn't apply readingbat-core's migrations itself. When a release moves to a core version whose
+`readingbat-core/src/main/resources/db/migration/` has new files, apply each of them by hand, in order,
+before `make deploy`. The running server ignores a new table, but read a migration that changes or drops
 something first: the server that is running still has to work after it.
 
+Don't use readingbat-core's `make dbmigrate` on production. Flyway's history there lists only `V001`, with
+the checksum of an older copy of the file, since the later migrations were applied by hand. Flyway stops at
+that checksum, and its advice to run `repair` would only take it on to `V002`, which is already applied.
+
 From a readingbat-core checkout at the new version's tag, open a `psql` shell on the database. Postgres
-has no public address, so the CLI tunnels to it over SSH (it needs `psql` installed):
+has no public address, so the CLI tunnels to it over SSH. That needs `psql` installed, and an SSH key of
+this machine's registered with Railway, which `railway ssh keys add --key <public key file>` does once.
+`railway list --json` shows the project's id.
 
 ```bash
 railway connect Postgres --project <project id> --environment production
