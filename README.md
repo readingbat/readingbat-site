@@ -99,8 +99,8 @@ make docker-build            # build the image for this machine into local Docke
 make docker-scan             # docker-build, then list the image's CVEs with Docker Scout
 make release-check           # check the checkout is fit to release (pushes nothing)
 make release                 # gate + test, then push and verify the multi-arch image
-make deploy                  # deploy :latest to Digital Ocean, pulling it again (doctl; checks it is VERSION)
-make logs                    # follow the Digital Ocean app's runtime log (doctl)
+make deploy                  # deploy :latest to Railway, pulling it again (railway, jq; checks it is VERSION)
+make logs                    # follow the Railway service's runtime log (railway, jq)
 make upgrade-wrapper         # bump the Gradle wrapper to the catalog-pinned version
 make monitoring-up           # run the Railway monitoring stack locally (make proxy-cert first)
 ```
@@ -160,9 +160,9 @@ default, since `env_file` wins over `ENV`.
 4. Merge to `master` and let CI pass, including the Trivy image scan. `make release-check`
    lists anything still missing from steps 1–3.
 5. `make release` to test, then push and verify the Docker image (it asks first).
-6. `make deploy` to deploy it on Digital Ocean (needs an authenticated `doctl`). If the
-   release changes a setting, save it in the app first; the runbook in
-   [`docs/release_notes.md`](docs/release_notes.md) explains why.
+6. `make deploy` to deploy it on [Railway](https://railway.com) (needs `jq`, and the `railway`
+   CLI logged in). If the release changes a setting, set it on the service first; the runbook
+   in [`docs/release_notes.md`](docs/release_notes.md) explains how.
 7. Cut a GitHub release: tag `X.Y.Z` (no `v` prefix), title `vX.Y.Z`.
 
 ### A `readingbat-core` that isn't on Maven Central
@@ -183,7 +183,7 @@ built from your `~/.m2` copy, so publish it from the tag itself.
 ## Monitoring
 
 The server embeds a [prometheus-proxy](https://github.com/pambrose/prometheus-proxy) agent,
-which dials a proxy on [Railway](https://railway.com). Prometheus scrapes the server's
+which dials a proxy in a Railway project of its own. Prometheus scrapes the server's
 metrics through it, and Grafana shows them, behind one login-protected domain, and sends
 alerts to Slack. Everything Railway builds is in [`monitoring/`](monitoring), one folder per
 service; [`docs/monitoring.md`](docs/monitoring.md) covers how the pieces connect, the
