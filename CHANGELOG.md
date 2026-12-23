@@ -9,8 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - `docs/release_notes.md` says how to apply a readingbat-core database migration to production, which the
-  version after 3.8.0 needs: Postgres has no public address, and the new table has to belong to the role
-  the server signs in with
+  version after 3.8.0 needs: with its `make dbmigrate`, through a tunnel, as the role the server signs in
+  with. Production's Flyway history, which listed only `V001`, now starts at a baseline of `V005`
 
 ### Changed
 - readingbat.com runs on Railway, as of 2026-12-22, in place of Digital Ocean: the same Docker Hub

@@ -66,39 +66,44 @@ The Railway project `readingbat` has two services:
 ### A release that adds a database migration
 
 The server doesn't apply readingbat-core's migrations itself. When a release moves to a core version whose
-`readingbat-core/src/main/resources/db/migration/` has new files, apply each of them by hand, in order,
-before `make deploy`. The running server ignores a new table, but read a migration that changes or drops
-something first: the server that is running still has to work after it.
+`readingbat-core/src/main/resources/db/migration/` has new files, apply them with that version's
+`make dbmigrate`, before `make deploy`. The running server ignores a new table, but read a migration that
+changes or drops something first: the server that is running still has to work after it.
 
-Don't use readingbat-core's `make dbmigrate` on production. Flyway's history there lists only `V001`, with
-the checksum of an older copy of the file, since the later migrations were applied by hand. Flyway stops at
-that checksum, and its advice to run `repair` would only take it on to `V002`, which is already applied.
-
-From a readingbat-core checkout at the new version's tag, open a `psql` shell on the database. Postgres
-has no public address, so the CLI tunnels to it over SSH. That needs `psql` installed, and an SSH key of
-this machine's registered with Railway, which `railway ssh keys add --key <public key file>` does once.
-`railway list --json` shows the project's id.
+Postgres has no public address, so the CLI tunnels to it over SSH. That needs an SSH key of this machine's
+registered with Railway, which `railway ssh keys add --key <public key file>` does once.
+`railway list --json` shows the project's id. Open the tunnel, and leave it running:
 
 ```bash
-railway connect Postgres --project <project id> --environment production
+railway connect Postgres --project <project id> --environment production --tunnel-only --port 5433
 ```
 
-Then, for example for `V006`, which adds the table that evaluated content is stored in:
+It prints the `postgres` login, which these steps don't use. In another terminal, in a readingbat-core
+checkout at the new version's tag:
 
+```bash
+settings() {
+  railway variable list --project <project id> --environment production --service readingbat --json
+}
+export DBMS_URL=jdbc:postgresql://localhost:5433/readingbat
+export DBMS_USERNAME="$(settings | jq -r .DBMS_USERNAME)"
+export DBMS_PASSWORD="$(settings | jq -r .DBMS_PASSWORD)"
+
+make dbinfo       # only the new migrations should be Pending
+make dbmigrate
+make dbinfo       # nothing should be Pending
 ```
-\connect readingbat
-SELECT DISTINCT usename FROM pg_stat_activity WHERE datname = 'readingbat' AND pid <> pg_backend_pid();
-SET ROLE <the role that the query shows>;
-\i readingbat-core/src/main/resources/db/migration/V006__create_content_snapshots.sql
-\dt content_snapshots
-```
 
-The query shows the role that the running server is signed in with. `SET ROLE` makes it the new table's
-owner. The shell signs in as `postgres`, and a table that `postgres` owns is one the server can't read.
-The last command should list the table with the server's role as its owner.
+These are the server's own settings, apart from the address. They make the server's role the owner of a new
+table; the server can't read one that `postgres` owns. If that checkout has a `secrets/secrets.env` with
+`DBMS_` settings, take them out first, because they win over the shell's.
 
-Without `V006`'s table the server still starts, but it logs `Unable to read the stored content` and builds
-all of its content at every start.
+**Close both terminals afterwards.** Anything else run with those settings, such as `make run`, would use
+production. `make dbclean`, which drops everything, refuses any port but 5432, so never open the tunnel on
+that one.
+
+Flyway's history starts at a baseline of `V005`, since the migrations before that were applied by hand. The
+record from before it, of `V001` in 2020, is in `flyway_schema_history_2020`.
 
 ### A release that changes the server's settings
 
