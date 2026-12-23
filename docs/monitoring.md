@@ -43,7 +43,7 @@ flowchart LR
   certificate of its own (`make proxy-cert`), which the agent trusts, and a token, which the agent presents. The proxy
   refuses to start without both.
 - **One public address, behind two logins.** The `screens` service, Caddy, holds the stack's one domain,
-  `readingbat-screens.up.railway.app`: it sends `/grafana/` to Grafana and everything else to the proxy's dashboard,
+  `screens.readingbat.com`: it sends `/grafana/` to Grafana and everything else to the proxy's dashboard,
   whose screens page, `/screens`, shows the dashboard, each replica's agent and Grafana, each in a tab. Grafana and the
   dashboard each keep their own login. Everything else, Prometheus and the proxy's scrape and metrics ports included,
   is reached only over Railway's private network, as `prometheus.railway.internal`, `prometheus-proxy.railway.internal`
@@ -109,7 +109,7 @@ The `readingbat-prometheus` project has four services. **Their names matter**: `
 | Root Directory | `/monitoring/proxy` | `/monitoring/prometheus` | `/monitoring/grafana` | `/monitoring/screens` |
 | Watch Paths | `/monitoring/proxy/**` | `/monitoring/prometheus/**` | `/monitoring/grafana/**` | `/monitoring/screens/**` |
 | Volume | none | 5 GB at `/prometheus` | 5 GB at `/var/lib/grafana` | none |
-| Public networking | TCP Proxy to port `50051` | none | none | `readingbat-screens.up.railway.app`, to port `8080` |
+| Public networking | TCP Proxy to port `50051` | none | none | `screens.readingbat.com`, to port `8080` |
 
 Railway finds the `Dockerfile` in the root directory by itself, and the watch paths keep a commit elsewhere in the
 repository from redeploying the stack. Each service builds from `readingbat/readingbat-site`'s `master`, with **Wait
@@ -131,16 +131,17 @@ railway up monitoring/proxy --path-as-root --project <project id> --environment 
 | `prometheus-proxy` | `AGENT_TOKEN` | `secrets/prometheus-proxy/agent-token` |
 | | `CERT_CHAIN_PEM` | `proxy.crt`, as one line of base64 |
 | | `PRIVATE_KEY_PEM` | `proxy.key`, as one line of base64 |
-| | `DASHBOARD_PASSWORD` | `secrets/prometheus-proxy/dashboard-password`, the password of the dashboard and its screens page, whose username is `admin` |
-| | `SCREENS_HOST` | `readingbat-screens.up.railway.app`, the one name the dashboard answers to |
-| | `GRAFANA_URL` | `https://readingbat-screens.up.railway.app/grafana`, for Grafana's tab in the screens page and the paths' links |
+| | `DASHBOARD_PASSWORD` | `secrets/prometheus-proxy/dashboard-password`, the password of the dashboard and its screens page |
+| | `DASHBOARD_USERNAME` | their username, `admin` without it |
+| | `SCREENS_HOST` | `screens.readingbat.com`, the one name the dashboard answers to |
+| | `GRAFANA_URL` | `https://screens.readingbat.com/grafana`, for Grafana's tab in the screens page and the paths' links |
 | `prometheus` | `RAILWAY_RUN_UID` | `0`: Railway mounts volumes owned by root, and Prometheus otherwise runs as `nobody` |
 | `grafana` | `RAILWAY_RUN_UID` | `0`, for the same reason |
 | | `GF_SECURITY_ADMIN_PASSWORD` | `secrets/grafana/admin-password`. Grafana sets it only when it first creates its database; change it in Grafana after that |
-| | `GF_SERVER_ROOT_URL` | `https://readingbat-screens.up.railway.app/grafana/`, so its links and the alerts' point there |
+| | `GF_SERVER_ROOT_URL` | `https://screens.readingbat.com/grafana/`, so its links and the alerts' point there |
 | | `GF_SERVER_SERVE_FROM_SUB_PATH` | `true`: Grafana serves itself from `/grafana/`, where the `screens` service sends it |
 | | `GF_SECURITY_COOKIE_SAMESITE`, `GF_SECURITY_COOKIE_SECURE` | `lax` and `true` |
-| | `SCREENS_ORIGIN` | `https://readingbat-screens.up.railway.app`, the one page that may frame Grafana |
+| | `SCREENS_ORIGIN` | `https://screens.readingbat.com`, the one page that may frame Grafana |
 | | `SLACK_WEBHOOK_URL` | A Slack incoming webhook for the channel the alerts go to. Grafana does not start without it |
 
 Sign-up and anonymous access are turned off in the image.
@@ -163,11 +164,11 @@ one deployment.
 ### 5. Check it
 
 - **The proxy's log** (Railway) shows each replica's agent connecting and registering its paths.
-- **Grafana**, at `https://readingbat-screens.up.railway.app/grafana/` and signed in as `admin`, has a ReadingBat
+- **Grafana**, at `https://screens.readingbat.com/grafana/` and signed in as `admin`, has a ReadingBat
   folder with the three dashboards, and they show data within a minute.
 - **Explore** in Grafana, `up{job="readingbat"}`, shows 1.
-- **The screens page**, `https://readingbat-screens.up.railway.app/screens`, asks for `admin` and `DASHBOARD_PASSWORD`,
-  then shows each replica's agent among its tabs.
+- **The screens page**, `https://screens.readingbat.com/screens`, asks for `DASHBOARD_USERNAME` and
+  `DASHBOARD_PASSWORD`, then shows each replica's agent among its tabs.
 
 Then retire the metrics machine.
 
@@ -178,7 +179,7 @@ Then retire the metrics machine.
 | A service's image or configuration | Change its folder under `monitoring/` and merge it. Railway deploys the service once CI passes on `master`, so set any variable the change newly needs on the service first |
 | A dashboard | Change it in Grafana, export its JSON over the file in `monitoring/grafana/dashboards/`, and commit it. Grafana does not keep changes made to a provisioned dashboard |
 | An alert or its threshold | Edit `monitoring/grafana/provisioning/alerting/rules.yaml` and commit it |
-| The dashboard's password | Set the proxy's `DASHBOARD_PASSWORD`. The proxy restarts with it, and asks everyone to sign in again |
+| The dashboard's username or password | Set the proxy's `DASHBOARD_USERNAME` or `DASHBOARD_PASSWORD`. The proxy restarts with it, and asks everyone to sign in again |
 | The token | `openssl rand -hex 32`, then set it as the proxy's `AGENT_TOKEN` and the app's `PROMETHEUS_AGENT_TOKEN`. Metrics stop between the two changes |
 | The certificate | Move `secrets/prometheus-proxy` away, run `make proxy-cert`, and set the three values again (keep the dashboard's password). The app's next deployment trusts only the new certificate |
 | The proxy's version | Keep it at the prometheus-proxy version readingbat-core's agent is built with. `make proxy-image PROXY_VERSION=x.y.z` points `monitoring/proxy/Dockerfile` at that release's image, pinned to its digest, and copies its two Grafana dashboards over `PrometheusProxyDashboard.json` and `PrometheusAgentsDashboard.json` |
