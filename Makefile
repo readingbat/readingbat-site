@@ -84,7 +84,11 @@ detekt-baseline: ## Generate detekt baseline file
 
 # `test --rerun` runs the tests even when Gradle has an up-to-date or cached result for them. Everything else, such as
 # compiling and lint, may come from the build cache.
-tests: ## Run the full test suite
+tests: ## Run the full test suite, with gh's GitHub token unless GITHUB_OAUTH is set
+	@export GITHUB_OAUTH="$${GITHUB_OAUTH:-$$(gh auth token)}"; \
+	[ -n "$$GITHUB_OAUTH" ] || { echo "ERROR: the tests load the challenges from GitHub, so they need a token: log in" \
+		"with gh auth login, or set GITHUB_OAUTH" >&2; exit 1; }; \
+	echo "./gradlew check test --rerun"; \
 	./gradlew check test --rerun
 
 uberjar: ## Build the fat/uber JAR
