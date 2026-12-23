@@ -13,6 +13,8 @@ jobs:
   # `make release-check` requires this job, by name, to have passed for HEAD (REQUIRED_CHECKS in the Makefile).
   build:
     runs-on: ubuntu-latest
+    # With no GitHub API calls left, readingbat-core waits for the hour's limit to reset instead of failing
+    timeout-minutes: 30
 
     steps:
       # Actions are pinned to full commit SHAs; Dependabot (.github/dependabot.yml) bumps each SHA with its
@@ -34,5 +36,10 @@ jobs:
       - name: Provide readingbat-core
         uses: $/.github/actions/provide-readingbat-core
 
+      # ContentTests loads the challenges from public GitHub repos through the GitHub API, which readingbat-core calls
+      # with the token in GITHUB_OAUTH. The job's own read-only token is enough, and unlike a repository secret, fork
+      # and Dependabot pull requests get one too.
       - name: Build, test, and lint
+        env:
+          GITHUB_OAUTH: ${{ github.token }}
         run: ./gradlew build
