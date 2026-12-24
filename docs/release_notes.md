@@ -63,6 +63,48 @@ The Railway project `readingbat` has two services:
 - **The metrics.** Prometheus and Grafana are in a project of their own, `readingbat-prometheus`
   ([`docs/monitoring.md`](monitoring.md)).
 
+### A release that adds a database migration
+
+The server doesn't apply readingbat-core's migrations itself. When a release moves to a core version whose
+`readingbat-core/src/main/resources/db/migration/` has new files, apply them with that version's
+`make dbmigrate`, before `make deploy`. The running server ignores a new table, but read a migration that
+changes or drops something first: the server that is running still has to work after it.
+
+Postgres has no public address, so the CLI tunnels to it over SSH. That needs an SSH key of this machine's
+registered with Railway, which `railway ssh keys add --key <public key file>` does once.
+`railway list --json` shows the project's id. Open the tunnel, and leave it running:
+
+```bash
+railway connect Postgres --project <project id> --environment production --tunnel-only --port 5433
+```
+
+It prints the `postgres` login, which these steps don't use. In another terminal, in a readingbat-core
+checkout at the new version's tag:
+
+```bash
+settings() {
+  railway variable list --project <project id> --environment production --service readingbat --json
+}
+export DBMS_URL=jdbc:postgresql://localhost:5433/readingbat
+export DBMS_USERNAME="$(settings | jq -r .DBMS_USERNAME)"
+export DBMS_PASSWORD="$(settings | jq -r .DBMS_PASSWORD)"
+
+make dbinfo       # only the new migrations should be Pending
+make dbmigrate
+make dbinfo       # nothing should be Pending
+```
+
+These are the server's own settings, apart from the address. They make the server's role the owner of a new
+table; the server can't read one that `postgres` owns. If that checkout has a `secrets/secrets.env` with
+`DBMS_` settings, take them out first, because they win over the shell's.
+
+**Close both terminals afterwards.** Anything else run with those settings, such as `make run`, would use
+production. `make dbclean`, which drops everything, refuses any port but 5432, so never open the tunnel on
+that one.
+
+Flyway's history starts at a baseline of `V005`, since the migrations before that were applied by hand. The
+record from before it, of `V001` in 2020, is in `flyway_schema_history_2020`.
+
 ### A release that changes the server's settings
 
 Some releases need a setting changed along with the image, such as 3.6.0's `DBMS_URL`
