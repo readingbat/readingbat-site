@@ -57,7 +57,8 @@ export GITHUB_OAUTH=$(gh auth token)
 ```
 
 The tests load every challenge from the content repos on GitHub, so they need a token in `GITHUB_OAUTH`.
-Any token that can read public repos will do. `make tests` and `make release` run them too.
+Any token that can read public repos will do. `make tests` and `make release` run them too, with `gh`'s token
+when `GITHUB_OAUTH` isn't set.
 
 Tests use [Kotest](https://kotest.io) `StringSpec`. Test sources live under
 `src/test/kotlin/com/readingbat/`.
