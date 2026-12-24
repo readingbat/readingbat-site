@@ -7,12 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.8.0] — 2026-12-23
+
+**Upgrade step required.** readingbat-core 3.9.0 keeps its evaluated content in a new table. Apply its
+`V006` migration to the production database before `make deploy`, as the role the server signs in with
+(`docs/release_notes.md`). Without the table the server still runs, but it evaluates every challenge
+again at each start. readingbat.com's production database has had the migration since 2026-12-23.
+
 ### Added
 - `docs/release_notes.md` says how to apply a readingbat-core database migration to production, which
   readingbat-core 3.9.0 needs: with its `make dbmigrate`, through a tunnel, as the role the server signs in
   with. Production's Flyway history, which listed only `V001`, now starts at a baseline of `V005`
 
 ### Changed
+- Bumped `readingbat-core` to 3.9.0. A restart serves the stored content at once, without downloading
+  and compiling it first. The server looks for changes in the content repos at startup and every 10
+  minutes, and evaluates only the challenges that changed, so a push to one reaches the site without a
+  restart. `CONTENT_CHECK_INTERVAL_MINS` sets the interval. The first start on a new readingbat-core
+  version evaluates every challenge once more, and serves the stored content meanwhile
+- The system admin page has a "Check for New Content" button, which looks for changes at once.
+  readingbat-core 3.9.0 removes "Reset Challenges Cache", "Load All Challenges" and "Delete all content
+  in content cache" from that page, and "Delete All Data" from `/admin`: stored content leaves them
+  without a use
 - readingbat.com runs on Railway, as of 2026-12-22, in place of Digital Ocean: the same Docker Hub
   image, with a Postgres beside it, in a Railway project named `readingbat`. The monitoring stack's
   project is now `readingbat-prometheus`, and its dashboards are at `https://screens.readingbat.com`.
@@ -20,11 +36,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `make deploy` deploys to Railway with `railway redeploy --from-source`, in place of `doctl`. It waits
   for the deployment to go live, and fails if it doesn't or if the image it runs isn't `VERSION`'s.
   `make logs` follows the Railway service's log. Both need the `railway` CLI, logged in, and `jq`
-- The image limits the heap to 60% of the container's memory, down from 75%. The readingbat-core
-  version after 3.8.0 evaluates every challenge in one go after an upgrade. In a 2 GB container, that
-  peaked at 1,984 MB with the old limit and 1,633 MB with the new one, and took 2 seconds longer
+- The image limits the heap to 60% of the container's memory, down from 75%. readingbat-core 3.9.0
+  evaluates every challenge in one go after an upgrade. In a 2 GB container, that peaked at 1,984 MB
+  with the old limit and 1,633 MB with the new one, and took 2 seconds longer
+- Bumped the pinned image tags in `docker-compose.yml` and `machines/content/run.sh` to 3.8.0
 
 ### Fixed
+- The language and group pages load faster for someone who is signed in. readingbat-core 3.9.0 looks up
+  all of a page's check marks in one database query, in place of one for each challenge: 204 of them on
+  `/content/python`, which took about 2 seconds
 - `ContentTests` fails when a content repo can't be read. readingbat-core logs the error and carries on
   with no challenges, so the tests passed without checking any, as they did in CI, which had no GitHub
   token. Each repo's challenges now have a minimum count, and `ci.yml` passes the job's own token to
@@ -515,7 +535,8 @@ entries) predate the current tagging convention and were never tagged in git, so
 diff to link to. The entries below skip those versions and compare against the nearest
 tag that exists.
 
-[Unreleased]: https://github.com/readingbat/readingbat-site/compare/3.7.0...HEAD
+[Unreleased]: https://github.com/readingbat/readingbat-site/compare/3.8.0...HEAD
+[3.8.0]: https://github.com/readingbat/readingbat-site/compare/3.7.0...3.8.0
 [3.7.0]: https://github.com/readingbat/readingbat-site/compare/3.6.1...3.7.0
 [3.6.1]: https://github.com/readingbat/readingbat-site/compare/3.6.0...3.6.1
 [3.6.0]: https://github.com/readingbat/readingbat-site/compare/3.5.1...3.6.0
