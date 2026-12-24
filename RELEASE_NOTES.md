@@ -6,6 +6,40 @@ release to Railway), see [`docs/release_notes.md`](docs/release_notes.md).
 
 ---
 
+## v3.8.0 — 2026-12-23
+
+A content and hosting release. `readingbat-core` 3.9.0 keeps the evaluated
+content in the database, so a restart serves it at once and a push to a
+content repo reaches the site within minutes. It is also the first release
+since readingbat.com moved from Digital Ocean to Railway.
+
+**Upgrade step required.** Apply `readingbat-core` 3.9.0's `V006` migration to
+the production database before `make deploy`, as the role the server signs in
+with (`docs/release_notes.md`). Without its table the server still runs, but
+evaluates every challenge again at each start. readingbat.com's production
+database has had the migration since 2026-12-23.
+
+- Bumped `readingbat-core` to 3.9.0. The server checks the content repos at
+  startup and every 10 minutes, and evaluates only the challenges that
+  changed. The first start on a new `readingbat-core` version evaluates them
+  all once more, and serves the stored content meanwhile.
+- The language and group pages load faster for someone who is signed in: one
+  database query finds a page's check marks, in place of one per challenge.
+- The system admin page has a "Check for New Content" button, and loses three
+  that stored content leaves without a use, as `/admin` loses "Delete All
+  Data".
+- readingbat.com runs on Railway, with its dashboards at
+  `https://screens.readingbat.com`. `make deploy` and `make logs` use the
+  `railway` CLI in place of `doctl`.
+- The image limits the heap to 60% of the container's memory, down from 75%,
+  which leaves room for evaluating every challenge at once in 2 GB.
+- `ContentTests` fails when a content repo can't be read, where it used to
+  pass without checking any challenges. It needs a GitHub token, which
+  `make tests` and `make release` take from `gh` when `GITHUB_OAUTH` isn't
+  set.
+- Bumped the pinned image tags in `docker-compose.yml` and
+  `machines/content/run.sh` to 3.8.0.
+
 ## v3.7.0 — 2026-12-21
 
 A monitoring and security release. `readingbat-core` 3.8.0 embeds the
