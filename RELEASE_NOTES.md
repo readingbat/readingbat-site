@@ -6,6 +6,36 @@ release to Railway), see [`docs/release_notes.md`](docs/release_notes.md).
 
 ---
 
+## v3.9.0 — 2026-12-31
+
+A security release. `readingbat-core` 3.10.0 fixes a script injection in the
+class summary page: a crafted link could run script in the account of the
+teacher who opened it. A push that breaks a challenge also no longer takes it
+off the site.
+
+**Deploy it soon.** It is a drop-in bump from 3.8.0: no database migration and
+no settings change, so push the image and run `make deploy`. The first start
+evaluates every challenge again in the background, and serves the stored
+content meanwhile.
+
+- Bumped `readingbat-core` to 3.10.0. A challenge that a push breaks keeps its
+  old source and answers until a push fixes it, while the rest of the push
+  goes live. The system admin page names the challenges kept in an old
+  version.
+- "Clear answer history" deletes a student's answers, where it used to keep a
+  blank one for each question. "# that started" on a teacher's group page
+  counts only students who have given an answer.
+- Deleting a class asks first even if its description has an apostrophe, and
+  checking answers no longer hangs when the login has expired.
+- One challenge that can't be evaluated no longer breaks the student and class
+  summaries, and a teacher's pages no longer miss their last live update on a
+  busy server.
+- Security: github-api 1.332 fixes a high-severity advisory, and Jackson
+  2.23.1 four medium ones.
+- The monitoring stack runs Grafana 13.4.1.
+- Bumped the pinned image tags in `docker-compose.yml` and
+  `machines/content/run.sh` to 3.9.0.
+
 ## v3.8.0 — 2026-12-23
 
 A content and hosting release. `readingbat-core` 3.9.0 keeps the evaluated
