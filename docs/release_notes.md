@@ -44,7 +44,7 @@ release that did go live, choose **Rollback** on its deployment in Railway.
 To see what is running now, the monitoring services included:
 
 ```bash
-make railway-versions
+make served-versions
 ```
 
 The server runs `:latest`, so its version is the one on Docker Hub with the digest Railway recorded. The

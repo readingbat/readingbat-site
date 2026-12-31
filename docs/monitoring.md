@@ -174,7 +174,7 @@ Then retire the metrics machine.
 
 ## Changing and rotating
 
-`make railway-versions` lists the version each service is running, and the commit Railway built it from.
+`make served-versions` lists the version each service is running, and the commit Railway built it from.
 
 | What | How |
 |---|---|

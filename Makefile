@@ -1,6 +1,6 @@
 .PHONY: default help clean clean-all build tests uberjar run-uber cc run versions versions-all lint detekt \
 		detekt-baseline format docker-build docker-scan docker-push docker-verify release release-check \
-		_check-checkout _check-core _confirm-release deploy logs railway-versions upgrade-wrapper proxy-cert \
+		_check-checkout _check-core _confirm-release deploy logs served-versions upgrade-wrapper proxy-cert \
 		monitoring-up monitoring-down proxy-image _require-version _require-final-version _require-gradle-version
 
 VERSION := $(shell sed -n 's/^version=\(.*\)/\1/p' gradle.properties)
@@ -37,7 +37,7 @@ LOCAL_MAVEN_REPO ?= $(HOME)/.m2/repository
 RAILWAY_PROJECT := readingbat
 RAILWAY_SERVICE := readingbat
 RAILWAY_ENVIRONMENT := production
-# The project that runs the monitoring stack, which railway-versions reports on too.
+# The project that runs the monitoring stack, which served-versions reports on too.
 RAILWAY_MONITORING_PROJECT := readingbat-prometheus
 # How often deploy looks at the deployment it started, and how many times: 10 minutes in all. The server is ready about 2
 # minutes after it starts, and Railway gives its health check 5.
@@ -291,7 +291,7 @@ logs: ## Follow the Railway service's runtime log (railway, jq; Ctrl-C to stop)
 # with the digest Railway recorded. Railway builds the monitoring services from a commit on master, so theirs is the tag
 # in the FROM line of that commit's Dockerfile, and is unknown until this clone has the commit (git fetch). Railway
 # also lists a deployment that is waiting for CI or still starting as active, so only one that is up counts.
-railway-versions: ## List the version each Railway service is running, monitoring included (railway, jq)
+served-versions: ## List the version each Railway service is running, monitoring included (railway, jq)
 	@tags=$$(curl -fsS "$(DOCKER_HUB_TAGS_URL)?page_size=100") \
 		|| { echo "ERROR: could not read the tags of $(IMAGE_NAME) from Docker Hub" >&2; exit 1; }; \
 	tab=$$(printf '\t'); row='%-40s  %-10s  %-16s  %s\n'; \

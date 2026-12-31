@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- `make railway-versions`, which lists the version each Railway service is running: the server, Postgres,
+- `make served-versions`, which lists the version each Railway service is running: the server, Postgres,
   and the four monitoring services. It needs the `railway` CLI, logged in, and `jq`
 
 ### Fixed
