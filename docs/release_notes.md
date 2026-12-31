@@ -41,6 +41,16 @@ Railway sends visitors to the new deployment only once `/ping` answers. If the d
 so does `make deploy`, and the one that was running keeps serving. To go back to an earlier
 release that did go live, choose **Rollback** on its deployment in Railway.
 
+To see what is running now, the monitoring services included:
+
+```bash
+make railway-versions
+```
+
+The server runs `:latest`, so its version is the one on Docker Hub with the digest Railway recorded. The
+monitoring services' versions are read from the commit Railway built each from, so run `git fetch` if one
+shows as `unknown`.
+
 ### Where it runs
 
 The Railway project `readingbat` has two services:

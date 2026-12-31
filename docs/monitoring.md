@@ -174,6 +174,8 @@ Then retire the metrics machine.
 
 ## Changing and rotating
 
+`make railway-versions` lists the version each service is running, and the commit Railway built it from.
+
 | What | How |
 |---|---|
 | A service's image or configuration | Change its folder under `monitoring/` and merge it. Railway deploys the service once CI passes on `master`, so set any variable the change newly needs on the service first |

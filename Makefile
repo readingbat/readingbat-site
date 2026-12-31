@@ -1,7 +1,7 @@
 .PHONY: default help clean clean-all build tests uberjar run-uber cc run versions versions-all lint detekt \
 		detekt-baseline format docker-build docker-scan docker-push docker-verify release release-check \
-		_check-checkout _check-core _confirm-release deploy logs upgrade-wrapper proxy-cert monitoring-up \
-		monitoring-down proxy-image _require-version _require-final-version _require-gradle-version
+		_check-checkout _check-core _confirm-release deploy logs railway-versions upgrade-wrapper proxy-cert \
+		monitoring-up monitoring-down proxy-image _require-version _require-final-version _require-gradle-version
 
 VERSION := $(shell sed -n 's/^version=\(.*\)/\1/p' gradle.properties)
 GRADLE_VERSION := $(shell sed -n 's/^gradle-wrapper = "\(.*\)"/\1/p' gradle/libs.versions.toml)
@@ -37,6 +37,8 @@ LOCAL_MAVEN_REPO ?= $(HOME)/.m2/repository
 RAILWAY_PROJECT := readingbat
 RAILWAY_SERVICE := readingbat
 RAILWAY_ENVIRONMENT := production
+# The project that runs the monitoring stack, which railway-versions reports on too.
+RAILWAY_MONITORING_PROJECT := readingbat-prometheus
 # How often deploy looks at the deployment it started, and how many times: 10 minutes in all. The server is ready about 2
 # minutes after it starts, and Railway gives its health check 5.
 DEPLOY_POLL_SECS := 5
@@ -284,6 +286,40 @@ deploy: docker-verify ## Deploy VERSION (:latest) to the Railway service, pullin
 logs: ## Follow the Railway service's runtime log (railway, jq; Ctrl-C to stop)
 	@$(RAILWAY_TARGET); \
 	railway logs $$target
+
+# What Railway is running, whatever this checkout says. The server runs :latest, so its version is the Docker Hub tag
+# with the digest Railway recorded. Railway builds the monitoring services from a commit on master, so theirs is the tag
+# in the FROM line of that commit's Dockerfile, and is unknown until this clone has the commit (git fetch). Railway
+# also lists a deployment that is waiting for CI or still starting as active, so only one that is up counts.
+railway-versions: ## List the version each Railway service is running, monitoring included (railway, jq)
+	@tags=$$(curl -fsS "$(DOCKER_HUB_TAGS_URL)?page_size=100") \
+		|| { echo "ERROR: could not read the tags of $(IMAGE_NAME) from Docker Hub" >&2; exit 1; }; \
+	tab=$$(printf '\t'); row='%-40s  %-10s  %-16s  %s\n'; \
+	printf "$$row" SERVICE VERSION 'DEPLOYED (UTC)' SOURCE; \
+	for project in $(RAILWAY_PROJECT) $(RAILWAY_MONITORING_PROJECT); do \
+		services=$$(railway status --json --project $$project --environment $(RAILWAY_ENVIRONMENT) | jq -r \
+			'.environments.edges[].node | select(.name == "$(RAILWAY_ENVIRONMENT)") | .serviceInstances.edges[].node \
+			| .serviceName as $$name | [.activeDeployments[] \
+				| select((.status == "SUCCESS" or .status == "SLEEPING") and (.deploymentStopped | not))] \
+			| if length == 0 then [$$name, "-", "-", "-", "-", "-"] else .[] | [$$name, \
+				(.createdAt[0:16] | sub("T"; " ")), .meta.image // "-", .meta.imageDigest // "-", \
+				.meta.commitHash // "-", .meta.rootDirectory // "-"] end | @tsv' | sort -f); \
+		[ -n "$$services" ] || { echo "ERROR: could not read the services of the Railway project $$project; is railway" \
+			"installed and logged in (railway login), and jq installed?" >&2; exit 1; }; \
+		printf '%s\n' "$$services" | while IFS="$$tab" read -r service deployed image digest commit dir; do \
+			version=; source=$$image; dir=$${dir#/}; \
+			case "$$image $$commit" in \
+				"- -") version=-; source="not running";; \
+				"- "*) source="$$dir at $$(printf '%.7s' "$$commit")"; \
+					version=$$(git show "$$commit:$$dir/Dockerfile" 2>/dev/null \
+						| sed -n 's/^FROM  *[^@ ]*:\([^@ ]*\).*/\1/p' | tail -1);; \
+				$(IMAGE_NAME):*) version=$$(printf '%s' "$$tags" | jq -r --arg digest "$$digest" \
+					'[.results[] | select(.digest == $$digest and .name != "latest") | .name][0] // empty');; \
+				*:*) version=$${image##*:};; \
+			esac; \
+			printf "$$row" "$$project/$$service" "$${version:-unknown}" "$$deployed" "$$source"; \
+		done; \
+	done
 
 # The certificate is issued to prometheus-proxy for 10 years. The agent checks that name (PROMETHEUS_PROXY_AUTHORITY's
 # default) rather than the host it dials, so the certificate doesn't depend on Railway's TCP proxy address.

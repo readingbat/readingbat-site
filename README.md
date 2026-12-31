@@ -106,6 +106,7 @@ make release-check           # check the checkout is fit to release (pushes noth
 make release                 # gate + test, then push and verify the multi-arch image
 make deploy                  # deploy :latest to Railway, pulling it again (railway, jq; checks it is VERSION)
 make logs                    # follow the Railway service's runtime log (railway, jq)
+make railway-versions        # list the version each Railway service is running (railway, jq)
 make upgrade-wrapper         # bump the Gradle wrapper to the catalog-pinned version
 make monitoring-up           # run the Railway monitoring stack locally (make proxy-cert first)
 ```
