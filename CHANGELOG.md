@@ -7,6 +7,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.9.0] — 2026-12-31
+
+**Deploy this one soon.** readingbat-core 3.10.0 fixes a script injection in the class summary page, which
+readingbat.com is open to until then. There is no database migration and no setting to change. The first
+start evaluates every challenge again in the background, as it does on each new readingbat-core version,
+and serves the stored content meanwhile.
+
+### Changed
+- Bumped `readingbat-core` to 3.10.0. A push to a content repo that breaks a challenge no longer takes
+  that challenge off the site: the rest of the push goes live, and the broken challenge keeps its old
+  source and answers until a push fixes it. The system admin page names the challenges kept in an old
+  version. A new challenge that can't be evaluated has a page that says it is unavailable
+- "Clear answer history" deletes a student's answers, where it used to keep a blank one for each
+  question. "# that started" on a teacher's group page counts only students who have given an answer,
+  so it can go down, and "Avg correct", the average over those students, can go up
+- The stylesheet is 18 KB, down from 79 KB. readingbat-core 3.10.0 drops the Tailwind classes its own
+  pages don't use, which would change a content description that uses one in HTML. None of the three
+  content repos' descriptions has any HTML
+- The new `challenge_evaluation_failed_count` metric counts the challenges the server couldn't evaluate
+  after loading content. No dashboard or alert reads it yet
+- Bumped the monitoring stack's Grafana to 13.4.1, which Railway has run since 2026-12-29
+- Bumped the pinned image tags in `docker-compose.yml` and `machines/content/run.sh` to 3.9.0
+
+### Fixed
+- One challenge that can't be evaluated no longer breaks the student and class summaries, or "Clear
+  answers" for its group. A script that never ends is run once, not on every visit to its challenge,
+  and after any other failure the challenge is tried again an hour later
+- Deleting a class asks first even if its description has an apostrophe, which used to delete the class
+  at once
+- Checking answers no longer hangs on "Checking answers..." when the login has expired or the server
+  doesn't reply. The page asks the student to reload it, and does the same for a like or dislike
+- A teacher's group page, class summary and student summary no longer miss their last live update on a
+  busy server
+
+### Security
+- `readingbat-core` 3.10.0 fixes a script injection in the class summary page. A crafted link could run
+  script in the account of the teacher who opened it. Making one took the class code, which every
+  enrolled student has. readingbat-core 1.3.0 to 3.9.0 are affected
+- `readingbat-core` 3.10.0 brings github-api 1.332 and Jackson 2.23.1. github-api fixes a high-severity
+  advisory (GHSA-777j-vj44-fxx3), which needs a repo, branch or tag name from someone untrusted, and the
+  site's all come from `Content.kt`. Jackson fixes four medium ones (CVE-2026-142546, CVE-2026-142547,
+  CVE-2026-142548 and CVE-2026-150521)
+
 ## [3.8.0] — 2026-12-23
 
 **Upgrade step required.** readingbat-core 3.9.0 keeps its evaluated content in a new table. Apply its
@@ -535,7 +578,8 @@ entries) predate the current tagging convention and were never tagged in git, so
 diff to link to. The entries below skip those versions and compare against the nearest
 tag that exists.
 
-[Unreleased]: https://github.com/readingbat/readingbat-site/compare/3.8.0...HEAD
+[Unreleased]: https://github.com/readingbat/readingbat-site/compare/3.9.0...HEAD
+[3.9.0]: https://github.com/readingbat/readingbat-site/compare/3.8.0...3.9.0
 [3.8.0]: https://github.com/readingbat/readingbat-site/compare/3.7.0...3.8.0
 [3.7.0]: https://github.com/readingbat/readingbat-site/compare/3.6.1...3.7.0
 [3.6.1]: https://github.com/readingbat/readingbat-site/compare/3.6.0...3.6.1
