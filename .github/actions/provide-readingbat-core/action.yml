@@ -21,7 +21,8 @@ runs:
         on_central=true
         for artifact in readingbat-core readingbat-kotest; do
           url="https://repo1.maven.org/maven2/com/readingbat/$artifact/$version/$artifact-$version.pom"
-          code=$(curl -s -o /dev/null -w '%{http_code}' "$url")
+          # Central sometimes answers a runner with a 429. curl retries that, a 5xx and a timeout, but not a 404.
+          code=$(curl -s --retry 5 --retry-max-time 120 -o /dev/null -w '%{http_code}' "$url")
           case "$code" in
             200) ;;
             404) on_central=false ;;

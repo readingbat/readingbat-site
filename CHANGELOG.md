@@ -7,9 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `make served-versions`, which lists the version each Railway service is running: the server, Postgres,
+  and the four monitoring services. It needs the `railway` CLI, logged in, and `jq`
+
 ### Fixed
 - The "ReadingBat metrics unreachable" alert says to check the server's Railway service, where it still
   named the Digital Ocean app
+- CI tries again when Maven Central turns away its check for the `readingbat-core` version with a 429 or a
+  server error. One 429 failed the build on `master`, so Railway skipped that commit's Grafana deployment
 
 ## [3.9.0] — 2026-12-31
 
