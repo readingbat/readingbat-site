@@ -21,8 +21,8 @@ groups:
         annotations:
           summary: Prometheus has had no metrics from ReadingBat for 5 minutes.
           description: >-
-            The server is down, or its embedded agent cannot reach the prometheus-proxy on Railway. Check the Digital
-            Ocean app (make logs), then the proxy's log for the agent's connection.
+            The server is down, or its embedded agent cannot reach the prometheus-proxy on Railway. Check the
+            readingbat service's deploys and log (make logs), then the proxy's log for the agent's connection.
         data:
           - refId: A
             relativeTimeRange: { from: 300, to: 0 }

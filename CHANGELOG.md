@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The "ReadingBat metrics unreachable" alert says to check the server's Railway service, where it still
+  named the Digital Ocean app
+
 ## [3.9.0] — 2026-12-31
 
 **Deploy this one soon.** readingbat-core 3.10.0 fixes a script injection in the class summary page, which
